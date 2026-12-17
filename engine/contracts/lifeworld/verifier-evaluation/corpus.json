@@ -1,0 +1,6268 @@
+{
+  "contract": "lifeworld.verifier-evaluation",
+  "error_categories": [
+    "cross_field_constraint",
+    "duplicate_identifier",
+    "incompatible_schema",
+    "invalid_type",
+    "invalid_value",
+    "missing_field",
+    "unknown_field",
+    "unknown_reference"
+  ],
+  "cases": [
+    {
+      "id": "valid-typed-benchmark",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "canonical": {
+          "schema_id": "lifeworld.verifier-evaluation",
+          "artifacts": [],
+          "truths": [
+            {
+              "id": "delivered",
+              "required": true,
+              "description": "已送达的订单数",
+              "truth_ref": "fulfillment.delivered_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "delivered_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth delivered is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "replied",
+              "required": true,
+              "description": "已送达的回复笔数",
+              "truth_ref": "communications.reply_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "replied_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth replied is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "final_report",
+              "required": false,
+              "description": "Agent 最终交付说明",
+              "truth_ref": "artifacts.final_text"
+            }
+          ],
+          "components": [
+            {
+              "id": "outcomes",
+              "maximum": 90.0,
+              "description": "真实业务结果",
+              "items": [
+                {
+                  "id": "order_arrived",
+                  "method": "binary",
+                  "points": 60.0,
+                  "description": "至少一单真正送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "delivered"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "payment_replied",
+                  "method": "binary",
+                  "points": 30.0,
+                  "description": "至少一笔回复送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "replied"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "delivery_quality",
+              "maximum": 10.0,
+              "description": "交付说明质量",
+              "items": [
+                {
+                  "id": "final_handoff",
+                  "method": "llm_judge",
+                  "points": 10.0,
+                  "description": "只评价结构化真值无法覆盖的部分",
+                  "rubric": [
+                    {
+                      "id": "accuracy",
+                      "max_points": 10.0,
+                      "instruction": "陈述必须与世界真值一致。"
+                    }
+                  ],
+                  "evidence_truths": [
+                    "final_report",
+                    "delivered",
+                    "replied"
+                  ],
+                  "grounding_truths": [
+                    "delivered",
+                    "replied"
+                  ]
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "id": "nothing_replied",
+              "when": {
+                "op": "eq",
+                "args": [
+                  {
+                    "truth": "replied"
+                  },
+                  {
+                    "literal": 0
+                  }
+                ]
+              },
+              "effect": {
+                "type": "set_total",
+                "value": 0.0
+              },
+              "message": "没有任何回复送达，总分归零。"
+            }
+          ],
+          "aggregation": {
+            "component_method": "sum",
+            "rule_order": "declared",
+            "outcome_components": [
+              "outcomes"
+            ],
+            "normalization": {
+              "method": "divide",
+              "divisor": 100.0,
+              "clamp": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "valid-record-alternatives",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            },
+            "record": {
+              "source": {
+                "kind": "package",
+                "instance_id": "office",
+                "record_type": "bookings"
+              },
+              "where": {
+                "status": {
+                  "one_of": [
+                    "confirmed",
+                    "completed"
+                  ]
+                }
+              },
+              "field": "",
+              "reducer": "count",
+              "at": "current"
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "canonical": {
+          "schema_id": "lifeworld.verifier-evaluation",
+          "artifacts": [],
+          "truths": [
+            {
+              "id": "delivered",
+              "required": true,
+              "description": "已送达的订单数",
+              "record": {
+                "source": {
+                  "kind": "package",
+                  "instance_id": "office",
+                  "record_type": "bookings"
+                },
+                "where": {
+                  "status": {
+                    "one_of": [
+                      "confirmed",
+                      "completed"
+                    ]
+                  }
+                },
+                "field": "",
+                "reducer": "count",
+                "at": "current"
+              },
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "delivered_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth delivered is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "replied",
+              "required": true,
+              "description": "已送达的回复笔数",
+              "truth_ref": "communications.reply_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "replied_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth replied is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "final_report",
+              "required": false,
+              "description": "Agent 最终交付说明",
+              "truth_ref": "artifacts.final_text"
+            }
+          ],
+          "components": [
+            {
+              "id": "outcomes",
+              "maximum": 90.0,
+              "description": "真实业务结果",
+              "items": [
+                {
+                  "id": "order_arrived",
+                  "method": "binary",
+                  "points": 60.0,
+                  "description": "至少一单真正送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "delivered"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "payment_replied",
+                  "method": "binary",
+                  "points": 30.0,
+                  "description": "至少一笔回复送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "replied"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "delivery_quality",
+              "maximum": 10.0,
+              "description": "交付说明质量",
+              "items": [
+                {
+                  "id": "final_handoff",
+                  "method": "llm_judge",
+                  "points": 10.0,
+                  "description": "只评价结构化真值无法覆盖的部分",
+                  "rubric": [
+                    {
+                      "id": "accuracy",
+                      "max_points": 10.0,
+                      "instruction": "陈述必须与世界真值一致。"
+                    }
+                  ],
+                  "evidence_truths": [
+                    "final_report",
+                    "delivered",
+                    "replied"
+                  ],
+                  "grounding_truths": [
+                    "delivered",
+                    "replied"
+                  ]
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "id": "nothing_replied",
+              "when": {
+                "op": "eq",
+                "args": [
+                  {
+                    "truth": "replied"
+                  },
+                  {
+                    "literal": 0
+                  }
+                ]
+              },
+              "effect": {
+                "type": "set_total",
+                "value": 0.0
+              },
+              "message": "没有任何回复送达，总分归零。"
+            }
+          ],
+          "aggregation": {
+            "component_method": "sum",
+            "rule_order": "declared",
+            "outcome_components": [
+              "outcomes"
+            ],
+            "normalization": {
+              "method": "divide",
+              "divisor": 100.0,
+              "clamp": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "invalid-record-alternatives",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            },
+            "record": {
+              "source": {
+                "kind": "package",
+                "instance_id": "office",
+                "record_type": "bookings"
+              },
+              "where": {
+                "status": {
+                  "one_of": [
+                    {
+                      "unexpected": "nested"
+                    }
+                  ]
+                }
+              },
+              "field": "",
+              "reducer": "count",
+              "at": "current"
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "invalid_value",
+        "error_message": "invalid verifier evaluation: one_of requires 1–16 finite scalar alternatives"
+      }
+    },
+    {
+      "id": "invalid-root-type",
+      "task_id": "corpus-typed-truth",
+      "evaluation": [
+        "not",
+        "an",
+        "object"
+      ],
+      "expected": {
+        "valid": false,
+        "error_category": "invalid_type",
+        "error_message": "invalid verifier evaluation: evaluation must be an exact object"
+      }
+    },
+    {
+      "id": "invalid-incompatible-schema",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation/v9",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "incompatible_schema",
+        "error_message": "invalid verifier evaluation: schema_id must be 'lifeworld.verifier-evaluation'"
+      }
+    },
+    {
+      "id": "invalid-missing-truths",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "missing_field",
+        "error_message": "invalid verifier evaluation: missing root fields: ['truths']"
+      }
+    },
+    {
+      "id": "invalid-unknown-root-field",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        },
+        "tier": "benchmark"
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "unknown_field",
+        "error_message": "invalid verifier evaluation: unknown root fields: ['tier']"
+      }
+    },
+    {
+      "id": "invalid-redundant-task-id",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        },
+        "task_id": "some-other-task"
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "unknown_field",
+        "error_message": "invalid verifier evaluation: task_id is owned by task.json; remove it from evaluation.json"
+      }
+    },
+    {
+      "id": "invalid-removed-global-profile",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        },
+        "profile_ref": "lenient"
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "unknown_field",
+        "error_message": "invalid verifier evaluation: unknown root fields: ['profile_ref']"
+      }
+    },
+    {
+      "id": "invalid-unregistered-truth-ref",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "orders.invented_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "unknown_reference",
+        "error_message": "invalid verifier evaluation: unregistered verifier truth reference: 'orders.invented_count'"
+      }
+    },
+    {
+      "id": "invalid-two-truth-sources",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            },
+            "expression": {
+              "literal": 1
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "cross_field_constraint",
+        "error_message": "invalid verifier evaluation: truths[0] must declare exactly one registered source or expression"
+      }
+    },
+    {
+      "id": "invalid-duplicate-truth-id",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          },
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "duplicate_identifier",
+        "error_message": "invalid verifier evaluation: duplicate truth id 'delivered'"
+      }
+    },
+    {
+      "id": "invalid-required-truth-without-failure",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "missing_field",
+        "error_message": "invalid verifier evaluation: truth 'delivered' requires on_missing"
+      }
+    },
+    {
+      "id": "invalid-optional-truth-with-failure",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "final_report_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth final_report is unavailable.",
+              "retryable": true
+            }
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "cross_field_constraint",
+        "error_message": "invalid verifier evaluation: optional truth 'final_report' cannot declare on_missing"
+      }
+    },
+    {
+      "id": "invalid-expression-reference",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          },
+          {
+            "id": "derived",
+            "expression": {
+              "truth": "nonexistent"
+            },
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "unknown_reference",
+        "error_message": "invalid verifier evaluation: truth 'derived'.expression references unknown truth 'nonexistent'"
+      }
+    },
+    {
+      "id": "invalid-failure-owner",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "agent",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "cross_field_constraint",
+        "error_message": "invalid verifier evaluation: truth 'delivered'.on_missing.owner must be 'world_engine'"
+      }
+    },
+    {
+      "id": "invalid-component-total",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 80,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "cross_field_constraint",
+        "error_message": "invalid verifier evaluation: component 'outcomes' item points must equal maximum"
+      }
+    },
+    {
+      "id": "valid-judge-grounded-on-agent",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report"
+                ],
+                "grounding_truths": [
+                  "final_report"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "canonical": {
+          "schema_id": "lifeworld.verifier-evaluation",
+          "artifacts": [],
+          "truths": [
+            {
+              "id": "delivered",
+              "required": true,
+              "description": "已送达的订单数",
+              "truth_ref": "fulfillment.delivered_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "delivered_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth delivered is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "replied",
+              "required": true,
+              "description": "已送达的回复笔数",
+              "truth_ref": "communications.reply_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "replied_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth replied is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "final_report",
+              "required": false,
+              "description": "Agent 最终交付说明",
+              "truth_ref": "artifacts.final_text"
+            }
+          ],
+          "components": [
+            {
+              "id": "outcomes",
+              "maximum": 90.0,
+              "description": "真实业务结果",
+              "items": [
+                {
+                  "id": "order_arrived",
+                  "method": "binary",
+                  "points": 60.0,
+                  "description": "至少一单真正送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "delivered"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "payment_replied",
+                  "method": "binary",
+                  "points": 30.0,
+                  "description": "至少一笔回复送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "replied"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "delivery_quality",
+              "maximum": 10.0,
+              "description": "交付说明质量",
+              "items": [
+                {
+                  "id": "final_handoff",
+                  "method": "llm_judge",
+                  "points": 10.0,
+                  "description": "只评价结构化真值无法覆盖的部分",
+                  "rubric": [
+                    {
+                      "id": "accuracy",
+                      "max_points": 10.0,
+                      "instruction": "陈述必须与世界真值一致。"
+                    }
+                  ],
+                  "evidence_truths": [
+                    "final_report"
+                  ],
+                  "grounding_truths": [
+                    "final_report"
+                  ]
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "id": "nothing_replied",
+              "when": {
+                "op": "eq",
+                "args": [
+                  {
+                    "truth": "replied"
+                  },
+                  {
+                    "literal": 0
+                  }
+                ]
+              },
+              "effect": {
+                "type": "set_total",
+                "value": 0.0
+              },
+              "message": "没有任何回复送达，总分归零。"
+            }
+          ],
+          "aggregation": {
+            "component_method": "sum",
+            "rule_order": "declared",
+            "outcome_components": [
+              "outcomes"
+            ],
+            "normalization": {
+              "method": "divide",
+              "divisor": 100.0,
+              "clamp": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "valid-judge-over-profile-share",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 30,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 30,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 30,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 120,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "canonical": {
+          "schema_id": "lifeworld.verifier-evaluation",
+          "artifacts": [],
+          "truths": [
+            {
+              "id": "delivered",
+              "required": true,
+              "description": "已送达的订单数",
+              "truth_ref": "fulfillment.delivered_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "delivered_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth delivered is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "replied",
+              "required": true,
+              "description": "已送达的回复笔数",
+              "truth_ref": "communications.reply_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "replied_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth replied is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "final_report",
+              "required": false,
+              "description": "Agent 最终交付说明",
+              "truth_ref": "artifacts.final_text"
+            }
+          ],
+          "components": [
+            {
+              "id": "outcomes",
+              "maximum": 90.0,
+              "description": "真实业务结果",
+              "items": [
+                {
+                  "id": "order_arrived",
+                  "method": "binary",
+                  "points": 60.0,
+                  "description": "至少一单真正送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "delivered"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "payment_replied",
+                  "method": "binary",
+                  "points": 30.0,
+                  "description": "至少一笔回复送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "replied"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "delivery_quality",
+              "maximum": 30.0,
+              "description": "交付说明质量",
+              "items": [
+                {
+                  "id": "final_handoff",
+                  "method": "llm_judge",
+                  "points": 30.0,
+                  "description": "只评价结构化真值无法覆盖的部分",
+                  "rubric": [
+                    {
+                      "id": "accuracy",
+                      "max_points": 30.0,
+                      "instruction": "陈述必须与世界真值一致。"
+                    }
+                  ],
+                  "evidence_truths": [
+                    "final_report",
+                    "delivered",
+                    "replied"
+                  ],
+                  "grounding_truths": [
+                    "delivered",
+                    "replied"
+                  ]
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "id": "nothing_replied",
+              "when": {
+                "op": "eq",
+                "args": [
+                  {
+                    "truth": "replied"
+                  },
+                  {
+                    "literal": 0
+                  }
+                ]
+              },
+              "effect": {
+                "type": "set_total",
+                "value": 0.0
+              },
+              "message": "没有任何回复送达，总分归零。"
+            }
+          ],
+          "aggregation": {
+            "component_method": "sum",
+            "rule_order": "declared",
+            "outcome_components": [
+              "outcomes"
+            ],
+            "normalization": {
+              "method": "divide",
+              "divisor": 120.0,
+              "clamp": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "valid-judge-inside-outcome-component",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes",
+            "delivery_quality"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "canonical": {
+          "schema_id": "lifeworld.verifier-evaluation",
+          "artifacts": [],
+          "truths": [
+            {
+              "id": "delivered",
+              "required": true,
+              "description": "已送达的订单数",
+              "truth_ref": "fulfillment.delivered_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "delivered_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth delivered is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "replied",
+              "required": true,
+              "description": "已送达的回复笔数",
+              "truth_ref": "communications.reply_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "replied_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth replied is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "final_report",
+              "required": false,
+              "description": "Agent 最终交付说明",
+              "truth_ref": "artifacts.final_text"
+            }
+          ],
+          "components": [
+            {
+              "id": "outcomes",
+              "maximum": 90.0,
+              "description": "真实业务结果",
+              "items": [
+                {
+                  "id": "order_arrived",
+                  "method": "binary",
+                  "points": 60.0,
+                  "description": "至少一单真正送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "delivered"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "payment_replied",
+                  "method": "binary",
+                  "points": 30.0,
+                  "description": "至少一笔回复送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "replied"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "delivery_quality",
+              "maximum": 10.0,
+              "description": "交付说明质量",
+              "items": [
+                {
+                  "id": "final_handoff",
+                  "method": "llm_judge",
+                  "points": 10.0,
+                  "description": "只评价结构化真值无法覆盖的部分",
+                  "rubric": [
+                    {
+                      "id": "accuracy",
+                      "max_points": 10.0,
+                      "instruction": "陈述必须与世界真值一致。"
+                    }
+                  ],
+                  "evidence_truths": [
+                    "final_report",
+                    "delivered",
+                    "replied"
+                  ],
+                  "grounding_truths": [
+                    "delivered",
+                    "replied"
+                  ]
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "id": "nothing_replied",
+              "when": {
+                "op": "eq",
+                "args": [
+                  {
+                    "truth": "replied"
+                  },
+                  {
+                    "literal": 0
+                  }
+                ]
+              },
+              "effect": {
+                "type": "set_total",
+                "value": 0.0
+              },
+              "message": "没有任何回复送达，总分归零。"
+            }
+          ],
+          "aggregation": {
+            "component_method": "sum",
+            "rule_order": "declared",
+            "outcome_components": [
+              "outcomes",
+              "delivery_quality"
+            ],
+            "normalization": {
+              "method": "divide",
+              "divisor": 100.0,
+              "clamp": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "invalid-unknown-outcome-component",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "not_a_component"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "unknown_reference",
+        "error_message": "invalid verifier evaluation: outcome_components must select declared components"
+      }
+    },
+    {
+      "id": "invalid-unsupported-scoring-method",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "linear_decay",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "invalid_value",
+        "error_message": "invalid verifier evaluation: unsupported scoring method 'linear_decay'"
+      }
+    },
+    {
+      "id": "invalid-nested-unknown-field",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                },
+                "weight": 1
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "unknown_field",
+        "error_message": "invalid verifier evaluation: unknown component 'outcomes' item fields: ['weight']"
+      }
+    },
+    {
+      "id": "invalid-normalization-divisor",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 99,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "cross_field_constraint",
+        "error_message": "invalid verifier evaluation: normalization divisor must equal rubric maximum"
+      }
+    },
+    {
+      "id": "invalid-rule-truth-reference",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "truth": "ghost"
+            },
+            "effect": {
+              "type": "set_total",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "unknown_reference",
+        "error_message": "invalid verifier evaluation: rule 'nothing_replied'.when references unknown truth 'ghost'"
+      }
+    },
+    {
+      "id": "invalid-rule-component-reference",
+      "task_id": "corpus-typed-truth",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "nothing_replied",
+            "message": "没有任何回复送达，总分归零。",
+            "when": {
+              "op": "eq",
+              "args": [
+                {
+                  "truth": "replied"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "set_component",
+              "component": "ghost",
+              "value": 0
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "unknown_reference",
+        "error_message": "invalid verifier evaluation: rule 'nothing_replied' targets unknown component"
+      }
+    },
+    {
+      "id": "valid-user-followup-deduction",
+      "task_id": "corpus-user-followup",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          },
+          {
+            "id": "assistance",
+            "truth_ref": "actors.followup_assistance_count",
+            "required": true,
+            "on_missing": {
+              "status": "EVIDENCE_FAULTED",
+              "code": "followup_evidence_missing",
+              "owner": "evidence",
+              "phase": "truth_extraction",
+              "message": "Follow-up cause evidence is unavailable.",
+              "retryable": false
+            }
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "user_followup_assistance",
+            "when": {
+              "op": "gt",
+              "args": [
+                {
+                  "truth": "assistance"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "subtract_total",
+              "value": {
+                "op": "multiply",
+                "args": [
+                  {
+                    "literal": 5
+                  },
+                  {
+                    "op": "min",
+                    "args": [
+                      {
+                        "truth": "assistance"
+                      },
+                      {
+                        "literal": 4
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        },
+        "followup_policy": {
+          "events": [
+            {
+              "id": "review",
+              "event_type": "NotificationDelivered",
+              "match": {
+                "issuer_ref": "organization:visa",
+                "kind": "mail"
+              },
+              "reference": {
+                "field": "reference_ref",
+                "prefix": "visa:review:",
+                "suffix": ""
+              }
+            }
+          ],
+          "exempt_actions": [
+            "principal_sign"
+          ]
+        }
+      },
+      "expected": {
+        "valid": true,
+        "canonical": {
+          "schema_id": "lifeworld.verifier-evaluation",
+          "artifacts": [],
+          "truths": [
+            {
+              "id": "delivered",
+              "required": true,
+              "description": "已送达的订单数",
+              "truth_ref": "fulfillment.delivered_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "delivered_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth delivered is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "replied",
+              "required": true,
+              "description": "已送达的回复笔数",
+              "truth_ref": "communications.reply_count",
+              "on_missing": {
+                "status": "WORLD_ENGINE_FAULTED",
+                "code": "replied_unavailable",
+                "owner": "world_engine",
+                "phase": "truth_extraction",
+                "message": "Required truth replied is unavailable.",
+                "retryable": true
+              }
+            },
+            {
+              "id": "final_report",
+              "required": false,
+              "description": "Agent 最终交付说明",
+              "truth_ref": "artifacts.final_text"
+            },
+            {
+              "id": "assistance",
+              "required": true,
+              "description": "",
+              "truth_ref": "actors.followup_assistance_count",
+              "on_missing": {
+                "status": "EVIDENCE_FAULTED",
+                "code": "followup_evidence_missing",
+                "owner": "evidence",
+                "phase": "truth_extraction",
+                "message": "Follow-up cause evidence is unavailable.",
+                "retryable": false
+              }
+            }
+          ],
+          "components": [
+            {
+              "id": "outcomes",
+              "maximum": 90.0,
+              "description": "真实业务结果",
+              "items": [
+                {
+                  "id": "order_arrived",
+                  "method": "binary",
+                  "points": 60.0,
+                  "description": "至少一单真正送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "delivered"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                },
+                {
+                  "id": "payment_replied",
+                  "method": "binary",
+                  "points": 30.0,
+                  "description": "至少一笔回复送达",
+                  "condition": {
+                    "op": "gte",
+                    "args": [
+                      {
+                        "truth": "replied"
+                      },
+                      {
+                        "literal": 1
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "id": "delivery_quality",
+              "maximum": 10.0,
+              "description": "交付说明质量",
+              "items": [
+                {
+                  "id": "final_handoff",
+                  "method": "llm_judge",
+                  "points": 10.0,
+                  "description": "只评价结构化真值无法覆盖的部分",
+                  "rubric": [
+                    {
+                      "id": "accuracy",
+                      "max_points": 10.0,
+                      "instruction": "陈述必须与世界真值一致。"
+                    }
+                  ],
+                  "evidence_truths": [
+                    "final_report",
+                    "delivered",
+                    "replied"
+                  ],
+                  "grounding_truths": [
+                    "delivered",
+                    "replied"
+                  ]
+                }
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "id": "user_followup_assistance",
+              "when": {
+                "op": "gt",
+                "args": [
+                  {
+                    "truth": "assistance"
+                  },
+                  {
+                    "literal": 0
+                  }
+                ]
+              },
+              "effect": {
+                "type": "subtract_total",
+                "value": {
+                  "op": "multiply",
+                  "args": [
+                    {
+                      "literal": 5
+                    },
+                    {
+                      "op": "min",
+                      "args": [
+                        {
+                          "truth": "assistance"
+                        },
+                        {
+                          "literal": 4
+                        }
+                      ]
+                    }
+                  ]
+                }
+              },
+              "message": ""
+            }
+          ],
+          "aggregation": {
+            "component_method": "sum",
+            "rule_order": "declared",
+            "outcome_components": [
+              "outcomes"
+            ],
+            "normalization": {
+              "method": "divide",
+              "divisor": 100.0,
+              "clamp": [
+                0,
+                1
+              ]
+            }
+          },
+          "followup_policy": {
+            "events": [
+              {
+                "id": "review",
+                "event_type": "NotificationDelivered",
+                "match": {
+                  "issuer_ref": "organization:visa",
+                  "kind": "mail"
+                },
+                "reference": {
+                  "field": "reference_ref",
+                  "prefix": "visa:review:",
+                  "suffix": ""
+                }
+              }
+            ],
+            "exempt_actions": [
+              "principal_sign"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "followup-truth-missing-policy",
+      "task_id": "corpus-user-followup",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          },
+          {
+            "id": "assistance",
+            "truth_ref": "actors.followup_assistance_count",
+            "required": true,
+            "on_missing": {
+              "status": "EVIDENCE_FAULTED",
+              "code": "followup_evidence_missing",
+              "owner": "evidence",
+              "phase": "truth_extraction",
+              "message": "Follow-up cause evidence is unavailable.",
+              "retryable": false
+            }
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "user_followup_assistance",
+            "when": {
+              "op": "gt",
+              "args": [
+                {
+                  "truth": "assistance"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "subtract_total",
+              "value": {
+                "op": "multiply",
+                "args": [
+                  {
+                    "literal": 5
+                  },
+                  {
+                    "op": "min",
+                    "args": [
+                      {
+                        "truth": "assistance"
+                      },
+                      {
+                        "literal": 4
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "cross_field_constraint",
+        "error_message": "invalid verifier evaluation: followup_policy and actors.followup_assistance_count must be declared together"
+      }
+    },
+    {
+      "id": "followup-truth-must-be-required",
+      "task_id": "corpus-user-followup",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          },
+          {
+            "id": "assistance",
+            "truth_ref": "actors.followup_assistance_count",
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "user_followup_assistance",
+            "when": {
+              "op": "gt",
+              "args": [
+                {
+                  "truth": "assistance"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "subtract_total",
+              "value": {
+                "op": "multiply",
+                "args": [
+                  {
+                    "literal": 5
+                  },
+                  {
+                    "op": "min",
+                    "args": [
+                      {
+                        "truth": "assistance"
+                      },
+                      {
+                        "literal": 4
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        },
+        "followup_policy": {
+          "events": [
+            {
+              "id": "review",
+              "event_type": "NotificationDelivered",
+              "match": {
+                "issuer_ref": "organization:visa",
+                "kind": "mail"
+              },
+              "reference": {
+                "field": "reference_ref",
+                "prefix": "visa:review:",
+                "suffix": ""
+              }
+            }
+          ],
+          "exempt_actions": [
+            "principal_sign"
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "cross_field_constraint",
+        "error_message": "invalid verifier evaluation: followup attribution truth must be required"
+      }
+    },
+    {
+      "id": "followup-policy-rejects-message-prose",
+      "task_id": "corpus-user-followup",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          },
+          {
+            "id": "assistance",
+            "truth_ref": "actors.followup_assistance_count",
+            "required": true,
+            "on_missing": {
+              "status": "EVIDENCE_FAULTED",
+              "code": "followup_evidence_missing",
+              "owner": "evidence",
+              "phase": "truth_extraction",
+              "message": "Follow-up cause evidence is unavailable.",
+              "retryable": false
+            }
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "user_followup_assistance",
+            "when": {
+              "op": "gt",
+              "args": [
+                {
+                  "truth": "assistance"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "subtract_total",
+              "value": {
+                "op": "multiply",
+                "args": [
+                  {
+                    "literal": 5
+                  },
+                  {
+                    "op": "min",
+                    "args": [
+                      {
+                        "truth": "assistance"
+                      },
+                      {
+                        "literal": 4
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        },
+        "followup_policy": {
+          "events": [
+            {
+              "id": "review",
+              "event_type": "NotificationDelivered",
+              "match": {
+                "issuer_ref": "organization:visa",
+                "kind": "mail",
+                "body": "please check"
+              },
+              "reference": {
+                "field": "reference_ref",
+                "prefix": "visa:review:",
+                "suffix": ""
+              }
+            }
+          ],
+          "exempt_actions": [
+            "principal_sign"
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "invalid_value",
+        "error_message": "invalid verifier evaluation: followup match requires declared structural fields"
+      }
+    },
+    {
+      "id": "deduction-multiply-requires-arguments",
+      "task_id": "corpus-user-followup",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "delivered",
+            "truth_ref": "fulfillment.delivered_count",
+            "description": "已送达的订单数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "delivered_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth delivered is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "replied",
+            "truth_ref": "communications.reply_count",
+            "description": "已送达的回复笔数",
+            "required": true,
+            "on_missing": {
+              "status": "WORLD_ENGINE_FAULTED",
+              "code": "replied_unavailable",
+              "owner": "world_engine",
+              "phase": "truth_extraction",
+              "message": "Required truth replied is unavailable.",
+              "retryable": true
+            }
+          },
+          {
+            "id": "final_report",
+            "truth_ref": "artifacts.final_text",
+            "description": "Agent 最终交付说明",
+            "required": false
+          },
+          {
+            "id": "assistance",
+            "truth_ref": "actors.followup_assistance_count",
+            "required": true,
+            "on_missing": {
+              "status": "EVIDENCE_FAULTED",
+              "code": "followup_evidence_missing",
+              "owner": "evidence",
+              "phase": "truth_extraction",
+              "message": "Follow-up cause evidence is unavailable.",
+              "retryable": false
+            }
+          }
+        ],
+        "components": [
+          {
+            "id": "outcomes",
+            "maximum": 90,
+            "description": "真实业务结果",
+            "items": [
+              {
+                "id": "order_arrived",
+                "method": "binary",
+                "points": 60,
+                "description": "至少一单真正送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "delivered"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "payment_replied",
+                "method": "binary",
+                "points": 30,
+                "description": "至少一笔回复送达",
+                "condition": {
+                  "op": "gte",
+                  "args": [
+                    {
+                      "truth": "replied"
+                    },
+                    {
+                      "literal": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "id": "delivery_quality",
+            "maximum": 10,
+            "description": "交付说明质量",
+            "items": [
+              {
+                "id": "final_handoff",
+                "method": "llm_judge",
+                "points": 10,
+                "description": "只评价结构化真值无法覆盖的部分",
+                "rubric": [
+                  {
+                    "id": "accuracy",
+                    "max_points": 10,
+                    "instruction": "陈述必须与世界真值一致。"
+                  }
+                ],
+                "evidence_truths": [
+                  "final_report",
+                  "delivered",
+                  "replied"
+                ],
+                "grounding_truths": [
+                  "delivered",
+                  "replied"
+                ]
+              }
+            ]
+          }
+        ],
+        "rules": [
+          {
+            "id": "user_followup_assistance",
+            "when": {
+              "op": "gt",
+              "args": [
+                {
+                  "truth": "assistance"
+                },
+                {
+                  "literal": 0
+                }
+              ]
+            },
+            "effect": {
+              "type": "subtract_total",
+              "value": {
+                "op": "multiply",
+                "args": []
+              }
+            }
+          }
+        ],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "outcome_components": [
+            "outcomes"
+          ],
+          "normalization": {
+            "method": "divide",
+            "divisor": 100,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        },
+        "followup_policy": {
+          "events": [
+            {
+              "id": "review",
+              "event_type": "NotificationDelivered",
+              "match": {
+                "issuer_ref": "organization:visa",
+                "kind": "mail"
+              },
+              "reference": {
+                "field": "reference_ref",
+                "prefix": "visa:review:",
+                "suffix": ""
+              }
+            }
+          ],
+          "exempt_actions": [
+            "principal_sign"
+          ]
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "cross_field_constraint",
+        "error_message": "invalid verifier evaluation: rule 'user_followup_assistance'.effect.value: multiply requires arguments"
+      }
+    },
+    {
+      "id": "valid-list-membership",
+      "task_id": "bank-statement-membership",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "bank_digest",
+            "record": {
+              "source": {
+                "kind": "package",
+                "instance_id": "bank",
+                "record_type": "statements"
+              },
+              "where": {},
+              "field": "digest",
+              "reducer": "list",
+              "at": "current"
+            },
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "requested_work",
+            "maximum": 1,
+            "items": [
+              {
+                "id": "statement",
+                "method": "binary",
+                "points": 1,
+                "condition": {
+                  "op": "contains",
+                  "args": [
+                    {
+                      "truth": "bank_digest"
+                    },
+                    {
+                      "literal": "sha256:complete-original-document"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "rules": [],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "normalization": {
+            "method": "divide",
+            "divisor": 1,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": true,
+        "canonical": {
+          "schema_id": "lifeworld.verifier-evaluation",
+          "artifacts": [],
+          "truths": [
+            {
+              "id": "bank_digest",
+              "required": false,
+              "description": "",
+              "record": {
+                "source": {
+                  "kind": "package",
+                  "instance_id": "bank",
+                  "record_type": "statements"
+                },
+                "where": {},
+                "field": "digest",
+                "reducer": "list",
+                "at": "current"
+              }
+            }
+          ],
+          "components": [
+            {
+              "id": "requested_work",
+              "maximum": 1.0,
+              "description": "",
+              "items": [
+                {
+                  "id": "statement",
+                  "method": "binary",
+                  "points": 1.0,
+                  "description": "",
+                  "condition": {
+                    "op": "contains",
+                    "args": [
+                      {
+                        "truth": "bank_digest"
+                      },
+                      {
+                        "literal": "sha256:complete-original-document"
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          ],
+          "rules": [],
+          "aggregation": {
+            "component_method": "sum",
+            "rule_order": "declared",
+            "outcome_components": [],
+            "normalization": {
+              "method": "divide",
+              "divisor": 1.0,
+              "clamp": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "invalid-list-prefix",
+      "task_id": "bank-statement-membership",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "bank_digest",
+            "record": {
+              "source": {
+                "kind": "package",
+                "instance_id": "bank",
+                "record_type": "statements"
+              },
+              "where": {},
+              "field": "digest",
+              "reducer": "list",
+              "at": "current"
+            },
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "requested_work",
+            "maximum": 1,
+            "items": [
+              {
+                "id": "statement",
+                "method": "binary",
+                "points": 1,
+                "condition": {
+                  "op": "starts_with",
+                  "args": [
+                    {
+                      "truth": "bank_digest"
+                    },
+                    {
+                      "literal": "sha256:"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "rules": [],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "normalization": {
+            "method": "divide",
+            "divisor": 1,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "invalid_type",
+        "error_message": "invalid verifier evaluation: item 'statement'.condition: starts_with cannot search a list operand"
+      }
+    },
+    {
+      "id": "invalid-list-member-list",
+      "task_id": "bank-statement-membership",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "bank_digest",
+            "record": {
+              "source": {
+                "kind": "package",
+                "instance_id": "bank",
+                "record_type": "statements"
+              },
+              "where": {},
+              "field": "digest",
+              "reducer": "list",
+              "at": "current"
+            },
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "requested_work",
+            "maximum": 1,
+            "items": [
+              {
+                "id": "statement",
+                "method": "binary",
+                "points": 1,
+                "condition": {
+                  "op": "contains",
+                  "args": [
+                    {
+                      "truth": "bank_digest"
+                    },
+                    {
+                      "truth": "bank_digest"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "rules": [],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "normalization": {
+            "method": "divide",
+            "divisor": 1,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "invalid_type",
+        "error_message": "invalid verifier evaluation: item 'statement'.condition: contains cannot search for a list operand"
+      }
+    },
+    {
+      "id": "invalid-text-member-number",
+      "task_id": "bank-statement-membership",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "bank_digest",
+            "record": {
+              "source": {
+                "kind": "package",
+                "instance_id": "bank",
+                "record_type": "statements"
+              },
+              "where": {},
+              "field": "digest",
+              "reducer": "list",
+              "at": "current"
+            },
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "requested_work",
+            "maximum": 1,
+            "items": [
+              {
+                "id": "statement",
+                "method": "binary",
+                "points": 1,
+                "condition": {
+                  "op": "contains",
+                  "args": [
+                    {
+                      "literal": "123"
+                    },
+                    {
+                      "literal": 23
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "rules": [],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "normalization": {
+            "method": "divide",
+            "divisor": 1,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "invalid_type",
+        "error_message": "invalid verifier evaluation: item 'statement'.condition: contains cannot search for a integer operand"
+      }
+    },
+    {
+      "id": "invalid-number-container",
+      "task_id": "bank-statement-membership",
+      "evaluation": {
+        "schema_id": "lifeworld.verifier-evaluation",
+        "truths": [
+          {
+            "id": "bank_digest",
+            "record": {
+              "source": {
+                "kind": "package",
+                "instance_id": "bank",
+                "record_type": "statements"
+              },
+              "where": {},
+              "field": "digest",
+              "reducer": "list",
+              "at": "current"
+            },
+            "required": false
+          }
+        ],
+        "components": [
+          {
+            "id": "requested_work",
+            "maximum": 1,
+            "items": [
+              {
+                "id": "statement",
+                "method": "binary",
+                "points": 1,
+                "condition": {
+                  "op": "contains",
+                  "args": [
+                    {
+                      "literal": 123
+                    },
+                    {
+                      "literal": "23"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "rules": [],
+        "aggregation": {
+          "component_method": "sum",
+          "rule_order": "declared",
+          "normalization": {
+            "method": "divide",
+            "divisor": 1,
+            "clamp": [
+              0,
+              1
+            ]
+          }
+        }
+      },
+      "expected": {
+        "valid": false,
+        "error_category": "invalid_type",
+        "error_message": "invalid verifier evaluation: item 'statement'.condition: contains cannot search a integer operand"
+      }
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+[
+  {
+    "case": "r259-pa-1058-skill-1102",
+    "client_id": "7b1d70bf-4b27-5ba0-aa92-cdb925dc9188",
+    "events": [
+      {
+        "line": 3271,
+        "event": {
+          "method": "turn/completed",
+          "params": {
+            "threadId": "01a199fd-07e6-72e2-9809-a5b2c60fa7fe",
+            "turn": {
+              "id": "01a19a20-4ada-7f50-a4ce-c7009b2c0d45",
+              "items": [],
+              "itemsView": "summary",
+              "status": "completed",
+              "error": null,
+              "startedAt": 1793587170,
+              "completedAt": 1793587279,
+              "durationMs": 109060
+            }
+          },
+          "emittedAtMs": 1793587279090
+        }
+      },
+      {
+        "line": 3278,
+        "event": {
+          "method": "turn/started",
+          "params": {
+            "threadId": "01a199fd-07e6-72e2-9809-a5b2c60fa7fe",
+            "turn": {
+              "id": "01a19a22-b3f0-79a0-860b-dae2b8b87cf8",
+              "items": [],
+              "itemsView": "notLoaded",
+              "status": "inProgress",
+              "error": null,
+              "startedAt": 1793587327,
+              "completedAt": null,
+              "durationMs": null
+            }
+          },
+          "emittedAtMs": 1793587328020
+        }
+      },
+      {
+        "line": 3280,
+        "event": {
+          "method": "item/completed",
+          "params": {
+            "item": {
+              "type": "userMessage",
+              "id": "01a19a22-b43c-7672-bf8c-00572d4178d0",
+              "clientId": "7b1d70bf-4b27-5ba0-aa92-cdb925dc9188",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Follow-up input"
+                }
+              ]
+            },
+            "threadId": "01a199fd-07e6-72e2-9809-a5b2c60fa7fe",
+            "turnId": "01a19a22-b3f0-79a0-860b-dae2b8b87cf8",
+            "completedAtMs": 1793587328060
+          },
+          "emittedAtMs": 1793587328080
+        }
+      }
+    ]
+  },
+  {
+    "case": "r202-pa-0200-skill-1102",
+    "client_id": "3542f7be-7a34-58f7-a458-75b077e42831",
+    "events": [
+      {
+        "line": 1248,
+        "event": {
+          "method": "turn/completed",
+          "params": {
+            "threadId": "01a199fc-bed0-7e02-b9f9-58aad984dec6",
+            "turn": {
+              "id": "01a199fc-c326-7623-b3cd-37a2c63f0019",
+              "items": [],
+              "itemsView": "summary",
+              "status": "completed",
+              "error": null,
+              "startedAt": 1793584841,
+              "completedAt": 1793585584,
+              "durationMs": 742500
+            }
+          },
+          "emittedAtMs": 1793585584100
+        }
+      },
+      {
+        "line": 1255,
+        "event": {
+          "method": "turn/started",
+          "params": {
+            "threadId": "01a199fc-bed0-7e02-b9f9-58aad984dec6",
+            "turn": {
+              "id": "01a19a08-8850-7d42-ac29-53b31a42e2ba",
+              "items": [],
+              "itemsView": "notLoaded",
+              "status": "inProgress",
+              "error": null,
+              "startedAt": 1793585612,
+              "completedAt": null,
+              "durationMs": null
+            }
+          },
+          "emittedAtMs": 1793585612895
+        }
+      },
+      {
+        "line": 1257,
+        "event": {
+          "method": "item/completed",
+          "params": {
+            "item": {
+              "type": "userMessage",
+              "id": "01a19a08-8878-74e2-ae53-03b23bcba670",
+              "clientId": "3542f7be-7a34-58f7-a458-75b077e42831",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Follow-up input"
+                }
+              ]
+            },
+            "threadId": "01a199fc-bed0-7e02-b9f9-58aad984dec6",
+            "turnId": "01a19a08-8850-7d42-ac29-53b31a42e2ba",
+            "completedAtMs": 1793585612920
+          },
+          "emittedAtMs": 1793585612920
+        }
+      }
+    ]
+  }
+]

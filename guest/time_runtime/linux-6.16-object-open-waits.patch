@@ -1,0 +1,27 @@
+--- a/net/socket.c
++++ b/net/socket.c
+@@ -1951,7 +1951,10 @@
+ 		goto out_fd;
+ 
+ 	arg->flags |= sock->file->f_flags;
+-	err = ops->accept(sock, newsock, arg);
++	/* accept sleeps on the listening socket, before a connected file exists.
++	 * Use the same object-owned source as recvmsg and poll. */
++	err = uml_tt_wait(uml_tt_socket_source(sock->file),
++			  ops->accept(sock, newsock, arg));
+ 	if (err < 0)
+ 		goto out_fd;
+ 
+--- a/fs/pipe.c
++++ b/fs/pipe.c
+@@ -1065,7 +1065,9 @@
+ 	while (cur == *cnt) {
+ 		prepare_to_wait(&pipe->rd_wait, &rdwait, TASK_INTERRUPTIBLE);
+ 		pipe_unlock(pipe);
+-		schedule();
++		/* FIFO open waits for a partner in this guest, before read/write
++		 * can attach the file's controlled wait source. */
++		uml_tt_schedule();
+ 		finish_wait(&pipe->rd_wait, &rdwait);
+ 		pipe_lock(pipe);
+ 		if (signal_pending(current))

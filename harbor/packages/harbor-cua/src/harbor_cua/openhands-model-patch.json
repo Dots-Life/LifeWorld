@@ -1,0 +1,32 @@
+{
+  "upstream_version": "1.49.2",
+  "files": {
+    "openhands/sdk/llm/utils/model_features.py": {
+      "before": "74ed294c479de9f674b8d755200ed058a22dbca79d952152eec3b0caf049a805",
+      "after": "22d3e0d7c10454b34943bcf9aecbb9bbfc9827b481f888ed807eb83e00b60e6f",
+      "replacements": [
+        {
+          "before": "force_string_serializer=model_matches(model, FORCE_STRING_SERIALIZER_MODELS),",
+          "after": "force_string_serializer=_resolved_bool(\n            \"force_string_serializer\", overrides=overrides, metadata=model_info,\n            fallback=model_matches(model, FORCE_STRING_SERIALIZER_MODELS),\n        ),",
+          "count": 1
+        },
+        {
+          "before": "send_reasoning_content=model_matches(model, SEND_REASONING_CONTENT_MODELS),",
+          "after": "send_reasoning_content=_resolved_bool(\n            \"send_reasoning_content\", overrides=overrides, metadata=model_info,\n            fallback=model_matches(model, SEND_REASONING_CONTENT_MODELS),\n        ),",
+          "count": 1
+        }
+      ]
+    },
+    "openhands/sdk/agent/response_dispatch.py": {
+      "before": "6545ac97df0731be6462d78e4611cae1f769b754f379efc6b6ffe7586cf45212",
+      "after": "1a42ef995f4aa1b61d73869b29d5cf65b9779dab76cfda4511adb7f6353a2800",
+      "replacements": [
+        {
+          "before": "reasoning_content=(message.reasoning_content if i == 0 else None),",
+          "after": "reasoning_content=message.reasoning_content,",
+          "count": 2
+        }
+      ]
+    }
+  }
+}

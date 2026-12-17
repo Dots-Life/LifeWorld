@@ -1,0 +1,19 @@
+diff --git a/arch/um/kernel/tlb.c b/arch/um/kernel/tlb.c
+--- a/arch/um/kernel/tlb.c
++++ b/arch/um/kernel/tlb.c
+@@ -217,6 +217,14 @@ void flush_tlb_mm(struct mm_struct *mm)
+ 	struct vm_area_struct *vma;
+ 	VMA_ITERATOR(vmi, mm, 0);
+ 
+-	for_each_vma(vmi, vma)
++	for_each_vma(vmi, vma) {
++		/*
++		 * dup_mmap() marks a partially copied tree with XA_ZERO_ENTRY.
++		 * Entries beyond it still belong to the source mm; stop here,
++		 * as exit_mmap() does, rather than treating them as copied VMAs.
++		 */
++		if (unlikely(xa_is_zero(vma)))
++			break;
+ 		um_tlb_mark_sync(mm, vma->vm_start, vma->vm_end);
++	}
+ }

@@ -1,0 +1,110 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -28,6 +28,8 @@
+ #include <linux/init.h>
+ #include <linux/interrupt.h>
+ #include <linux/jiffies.h>
++#include <linux/cred.h>
++#include <linux/sched/signal.h>
+ #include <linux/mm.h>
+ #include <linux/sched.h>
+ #include <linux/spinlock.h>
+@@ -301,6 +303,8 @@
+ static bool time_travel_start_set;
+ static unsigned long long time_travel_start;
+ static unsigned long long time_travel_time;
++static unsigned long long time_travel_terminal_sequence;
++bool time_travel_users_stopped;
+ 
+ /* Host-only bounded-rate telemetry. No lifetime quota and no clock events.
+  * Each 60s host-time window renews independently of the snapshot stream.
+@@ -784,6 +788,28 @@
+ 		time_travel_ext_free_until = &_time_travel_ext_free_until;
+ 		_time_travel_ext_free_until = msg->time;
+ 		break;
++	case 0x4c570002: /* private deadline capability, evaluated guest UID */
++		resp.time = 1000;
++		break;
++	case 0x4c570001: { /* private terminal cut, only from the external calendar */
++		struct task_struct *task;
++		time_travel_terminal_sequence++;
++		time_travel_users_stopped = true;
++		/* All native participants are parked. No evaluated instruction can
++		 * race this walk, fork, or observe the private control operation.
++		 * Essential desktop services stay stopped, not dead. Root lifecycle
++		 * endpoints survive to kill work, reap, sync and freeze ext4.
++		 */
++		time_travel_set_time(msg->time);
++		rcu_read_lock();
++		for_each_process(task) {
++			if (__kuid_val(task_uid(task)) == 1000)
++				send_sig(SIGSTOP, task, 1);
++		}
++		rcu_read_unlock();
++		resp.time = msg->time;
++		break;
++	}
+ 	case UM_TIMETRAVEL_BROADCAST:
+ 		if (time_travel_external_cpu) {
+ 			/* Host pacing hint, never an authoritative guest time.
+@@ -1277,6 +1303,7 @@
+ 	bool finished = idle, deliver, defer, again, request;
+ 	unsigned long flags;
+ 	unsigned long long sync, deadline;
++	unsigned long long terminal_sequence = time_travel_terminal_sequence;
+ 
+ 	/* Idle ext-cpu with a future nanosleep/timerfd/POSIX timer: one stop
+ 	 * at that timer. Ticks and poll timeouts stay armed and fire once on
+@@ -1310,6 +1337,12 @@
+ 		/* A device may need an in-band ACK before the next RUN; this
+ 		 * wait must allow its time-aware SIGIO handler to run. */
+ 		__time_travel_update_time(deadline, idle);
++		/* A terminal control cut can precede this pending OS timer.
++		 * Return to signal handling; do not consume an unexpired event. */
++		if (terminal_sequence != time_travel_terminal_sequence) {
++			time_travel_del_event(&ne);
++			return;
++		}
+ 
+ 		defer = irqs_disabled();
+ 		flags = time_travel_events_lock();
+--- a/arch/um/include/linux/time-internal.h
++++ b/arch/um/include/linux/time-internal.h
+@@ -15,6 +15,7 @@
+ 
+ #ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
+ extern bool time_travel_external_cpu;
++extern bool time_travel_users_stopped;
+ struct time_travel_event {
+ 	unsigned long long time;
+ 	void (*fn)(struct time_travel_event *d);
+@@ -53,6 +54,7 @@
+ bool time_travel_del_event(struct time_travel_event *e);
+ #else
+ #define time_travel_external_cpu false
++#define time_travel_users_stopped false
+ struct time_travel_event {
+ };
+ 
+--- a/arch/um/kernel/process.c
++++ b/arch/um/kernel/process.c
+@@ -20,6 +20,8 @@
+ #include <linux/sched.h>
+ #include <linux/sched/debug.h>
+ #include <linux/sched/task.h>
++#include <linux/sched/signal.h>
++#include <linux/cred.h>
+ #include <linux/sched/task_stack.h>
+ #include <linux/seq_file.h>
+ #include <linux/tick.h>
+@@ -85,6 +87,10 @@
+ 
+ 	if (need_resched())
+ 		schedule();
++	/* Enforce the terminal fence for every return, including new cron
++	 * descendants which drop privileges after the original process walk. */
++	if (time_travel_users_stopped && __kuid_val(current_uid()) == 1000)
++		send_sig(SIGSTOP, current, 1);
+ 	if (test_thread_flag(TIF_SIGPENDING) ||
+ 	    test_thread_flag(TIF_NOTIFY_SIGNAL))
+ 		do_signal(regs);

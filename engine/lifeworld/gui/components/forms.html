@@ -1,0 +1,12 @@
+{% macro fields(operation, values={}) -%}
+{% set adapters = dict(operation.input_adapter) %}
+{% for name, field in operation.ui.fields.items() %}
+{% set spec = operation.input_schema.properties[adapters[name]] %}
+<label>{{ field.label }}{% if adapters[name] in operation.input_schema.required %}<span aria-label="必填"> *</span>{% endif %}
+{% if field.control == 'select' %}<select name="{{ name }}">{% for choice in field.options %}<option value="{{ choice.value }}" {% if values.get(name) == choice.value %}selected{% endif %}>{{ choice.label }}</option>{% endfor %}</select>
+{% elif field.control in ['textarea', 'line_items', 'structured_items'] %}<textarea name="{{ name }}">{{ values.get(name, '') }}</textarea>
+{% elif field.control == 'checkbox' %}<input type="hidden" name="{{ name }}" value="false"><input type="checkbox" name="{{ name }}" value="true" {% if values.get(name) %}checked{% endif %}>
+{% else %}<input name="{{ name }}" type="{{ 'datetime-local' if field.control == 'datetime_local' else 'number' if field.control == 'number' else 'text' }}" value="{{ values.get(name, '') }}" {% if adapters[name] in operation.input_schema.required %}required{% endif %} {% if spec.minimum is defined %}min="{{ spec.minimum }}"{% endif %} {% if spec.maximum is defined %}max="{{ spec.maximum }}"{% endif %}>{% endif %}
+{% if field.help is defined %}<small>{{ field.help }}</small>{% endif %}</label>
+{% endfor %}
+{%- endmacro %}

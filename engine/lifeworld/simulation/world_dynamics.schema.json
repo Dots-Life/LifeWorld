@@ -1,0 +1,822 @@
+{
+  "$id": "lifeworld.world-dynamics",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "background_processes": {
+      "items": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "arrival_rate_per_hour": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "base_rate_per_hour": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "hour_profile": {},
+              "intensity_noise_std": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "intensity_persistence": {
+                "exclusiveMaximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "aggregate_demand"
+              },
+              "macro_elasticities": {},
+              "macro_sensitivity": {},
+              "market_ref": {},
+              "price_elasticity": {},
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "quantity_distribution": {},
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "target_ref": {},
+              "weekday_profile": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "factors": {},
+              "initial_regime": {},
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "coupled_macro"
+              },
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "regimes": {},
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "transition_matrix": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "area": {},
+              "enabled": {
+                "type": "boolean"
+              },
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "information_publication"
+              },
+              "payload": {},
+              "probability_per_interval": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "source_ref": {},
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "topic": {},
+              "valid_for_sec": {
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "arrival_rate_per_hour": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "hour_profile": {},
+              "institution_id": {},
+              "institution_ref": {},
+              "intensity_noise_std": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "intensity_persistence": {
+                "exclusiveMaximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "institution_workload"
+              },
+              "macro_elasticities": {},
+              "macro_sensitivity": {},
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "service_id": {},
+              "service_rate_per_hour": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "weekday_profile": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "amplitude": {},
+              "baseline": {},
+              "enabled": {
+                "type": "boolean"
+              },
+              "factor": {},
+              "factor_id": {},
+              "hour_profile": {},
+              "initial": {},
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "macro_signal"
+              },
+              "max_value": {},
+              "min_value": {},
+              "noise_std": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "period_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "persistence": {
+                "exclusiveMaximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "phase": {},
+              "precision": {
+                "maximum": 12,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "volatility": {},
+              "weekday_profile": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "cost_elasticity": {},
+              "demand_shock_scale": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "initial_variance": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "market_network"
+              },
+              "macro_elasticities": {},
+              "macro_sensitivity": {},
+              "mean_reversion": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "persistence": {},
+              "price_feedback": {},
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "supply_shock_scale": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "volatility": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "area": {},
+              "base_demand": {},
+              "base_supply": {},
+              "category": {},
+              "demand_noise_std": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "ema_alpha": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "hour_profile": {},
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "market_pricing"
+              },
+              "macro_elasticities": {},
+              "macro_sensitivity": {},
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "supply_factor": {},
+              "weekday_profile": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "confidence": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "network_diffusion"
+              },
+              "layer_id": {},
+              "origin_ref": {},
+              "payload": {},
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "repeat": {},
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "target_refs": {},
+              "topic": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "policy_transition"
+              },
+              "policy": {},
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "amount": {},
+              "direction": {},
+              "enabled": {
+                "type": "boolean"
+              },
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "resource_flow"
+              },
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "quantity_distribution": {},
+              "reason": {},
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "target_ref": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "affects": {},
+              "area": {},
+              "detail": {},
+              "enabled": {
+                "type": "boolean"
+              },
+              "hazard_kind": {},
+              "incident_kind": {},
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "risk_hazard"
+              },
+              "probability_per_interval": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "rate_per_hour": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "recovery_after_sec": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "severity": {},
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "disruption_probability": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "supply_arrival"
+              },
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "quantity": {},
+              "quantity_distribution": {},
+              "recovery_probability": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "reliability": {
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "target_ref": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "background_capacity_share": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "hour_factors": {},
+              "include_base_demand": {},
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "traffic_assignment"
+              },
+              "noise_std": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "od_pairs": {},
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "route_choice_theta": {},
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "properties": {
+              "base_flow": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "base_flow_per_hour": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "edge_ids": {},
+              "edge_weights": {},
+              "enabled": {
+                "type": "boolean"
+              },
+              "flow_persistence": {
+                "exclusiveMaximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "hour_profile": {},
+              "initial_variance": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "traffic_flow"
+              },
+              "macro_elasticities": {},
+              "macro_sensitivity": {},
+              "network_edge_refs": {},
+              "noise_std": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "volatility": {},
+              "weekday_profile": {}
+            },
+            "required": [
+              "process_id",
+              "kind",
+              "noise_std"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "calibration_profile": {
+      "type": "string"
+    },
+    "macro_drivers": {
+      "items": {
+        "oneOf": [
+          {
+            "additionalProperties": false,
+            "properties": {
+              "enabled": {
+                "type": "boolean"
+              },
+              "factors": {},
+              "initial_regime": {},
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "coupled_macro"
+              },
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "regimes": {},
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "transition_matrix": {}
+            },
+            "required": [
+              "process_id",
+              "kind"
+            ],
+            "type": "object"
+          },
+          {
+            "additionalProperties": false,
+            "anyOf": [
+              {
+                "required": [
+                  "factor"
+                ]
+              },
+              {
+                "required": [
+                  "factor_id"
+                ]
+              }
+            ],
+            "properties": {
+              "amplitude": {},
+              "baseline": {},
+              "enabled": {
+                "type": "boolean"
+              },
+              "factor": {},
+              "factor_id": {},
+              "hour_profile": {},
+              "initial": {},
+              "interval_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "kind": {
+                "const": "macro_signal"
+              },
+              "max_value": {},
+              "min_value": {},
+              "noise_std": {
+                "minimum": 0,
+                "type": "number"
+              },
+              "period_sec": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "persistence": {
+                "exclusiveMaximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              "phase": {},
+              "precision": {
+                "maximum": 12,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "process_id": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "start_after_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "start_sec": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "volatility": {},
+              "weekday_profile": {}
+            },
+            "required": [
+              "process_id"
+            ],
+            "type": "object"
+          }
+        ]
+      },
+      "type": "array"
+    },
+    "profiles": {
+      "type": "object"
+    },
+    "schema_id": {
+      "const": "lifeworld.world-dynamics"
+    }
+  },
+  "required": [
+    "schema_id"
+  ],
+  "type": "object"
+}

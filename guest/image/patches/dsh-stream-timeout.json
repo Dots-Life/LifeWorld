@@ -1,0 +1,17 @@
+{
+  "id": "dsh-llm-pi-ai-0.1.0-rc.7-stream-idle-timeout-900s",
+  "package_version": "0.1.0-rc.7",
+  "path": "lib/index.js",
+  "source_sha256": "917c559d3e804c638e69a2e46a6ee922e50636f962eaffae1fab9af56835debd",
+  "patched_sha256": "d46df1b34435aad98a03be276e135d27f98ddcfda9709497f5d0629aa5735b81",
+  "replacements": [
+    {
+      "before": "const DEFAULT_STREAM_IDLE_TIMEOUT_MS = 3e5;",
+      "after": "const DEFAULT_STREAM_IDLE_TIMEOUT_MS = 9e5;"
+    },
+    {
+      "before": "const streamIdleTimeoutMs = source.streamIdleTimeoutMs ?? 3e5;",
+      "after": "const streamIdleTimeoutMs = source.streamIdleTimeoutMs ?? 9e5;"
+    }
+  ]
+}

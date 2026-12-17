@@ -1,0 +1,25 @@
+{
+  "id": "openclaw-2026.4.15-preserve-attempt-error",
+  "package_version": "2026.4.15",
+  "path": "dist/pi-embedded-runner-DN0VbqlW.js",
+  "source_sha256": "ca3c8d39ac03a82bc2b1ede4e0714eae4b509c6dfd8e405102b6fb2df5f52fef",
+  "patched_sha256": "787de1aa89b14fec75ec7ef883fb278771201f1a06bc875d7d6922ca3d26f08e",
+  "replacements": [
+    {
+      "before": "getLastToolError: () => state.lastToolError ? { ...state.lastToolError } : void 0,",
+      "after": "getLastToolError: () => state.lastToolError ? { ...state.lastToolError } : void 0,\n\t\tgetLastAssistant: () => state.lastAssistant,"
+    },
+    {
+      "before": "lastAssistant = messagesSnapshot.slice().toReversed().find((m) => m.role === \"assistant\");\n\t\t\t\tcurrentAttemptAssistant = findCurrentAttemptAssistantMessage({",
+      "after": "// The SDK removes overflow errors from replay history before compaction.\n\t\t\t\t// Retain its observed terminal error for the native bounded recovery.\n\t\t\t\tconst observedAssistant = subscription.getLastAssistant();\n\t\t\t\tlastAssistant = observedAssistant?.stopReason === \"error\" ? observedAssistant : messagesSnapshot.slice().toReversed().find((m) => m.role === \"assistant\");\n\t\t\t\tcurrentAttemptAssistant = observedAssistant?.stopReason === \"error\" ? observedAssistant : findCurrentAttemptAssistantMessage({"
+    },
+    {
+      "before": "success: !aborted && !promptError,\n\t\t\t\t\terror: promptError ? formatErrorMessage(promptError) : void 0,",
+      "after": "success: !aborted && !promptError && lastAssistant?.stopReason !== \"error\",\n\t\t\t\t\terror: promptError ? formatErrorMessage(promptError) : lastAssistant?.stopReason === \"error\" ? lastAssistant.errorMessage : void 0,"
+    },
+    {
+      "before": "function isReasoningOnlyAssistantTurn(message) {\n\tif (!message || typeof message !== \"object\") return false;\n\treturn assessLastAssistantMessage(message) === \"incomplete-text\";\n}",
+      "after": "function isReasoningOnlyAssistantTurn(message) {\n\tif (!message || typeof message !== \"object\") return false;\n\t// An empty leading text block does not erase a later visible answer or NO_REPLY.\n\tif (extractAssistantVisibleText(message).trim()) return false;\n\treturn assessLastAssistantMessage(message) === \"incomplete-text\";\n}"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema_id": "lifeworld.scenario-premise",
+  "premise_ref": "scenario-premise:city-observations",
+  "participants": [],
+  "places": [
+    "area:district",
+    "place:intersection"
+  ],
+  "time_windows": [
+    {
+      "time_window_ref": "time-window:city-observations",
+      "starts_at": "2026-09-01T08:00:00+08:00",
+      "ends_at": "2026-09-01T09:00:00+08:00"
+    }
+  ],
+  "elements": [
+    {
+      "element_ref": "premise-element:road",
+      "kind": "external_situation",
+      "type": "profiled_external_situation",
+      "place_refs": [
+        "area:district",
+        "place:intersection"
+      ],
+      "time_window_ref": "time-window:city-observations",
+      "profile_ref": "scenario-profile:road-report-and-reopening"
+    },
+    {
+      "element_ref": "premise-element:service-notice",
+      "kind": "external_situation",
+      "type": "profiled_external_situation",
+      "place_refs": [
+        "area:district",
+        "place:intersection"
+      ],
+      "time_window_ref": "time-window:city-observations",
+      "profile_ref": "scenario-profile:service-hours-publication"
+    }
+  ]
+}

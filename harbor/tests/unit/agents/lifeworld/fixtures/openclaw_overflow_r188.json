@@ -1,0 +1,344 @@
+[
+  {
+    "case": "r259-pa-1058-skill-1102",
+    "run_id": "14ce09dd-d062-56c7-83d8-759b52258d9c",
+    "events": [
+      {
+        "line": 627,
+        "event": {
+          "method": "openclaw/event",
+          "params": {
+            "type": "event",
+            "event": "agent",
+            "payload": {
+              "runId": "14ce09dd-d062-56c7-83d8-759b52258d9c",
+              "stream": "lifecycle",
+              "data": {
+                "phase": "error",
+                "error": "Context overflow: prompt too large for the model. Try /reset (or /new) to start a fresh session, or use a larger-context model.",
+                "livenessState": "blocked",
+                "replayInvalid": true,
+                "endedAt": 1793586742580
+              },
+              "sessionKey": "agent:main:main",
+              "seq": 2032,
+              "ts": 1793586742580
+            },
+            "seq": 1633
+          }
+        }
+      },
+      {
+        "line": 628,
+        "event": {
+          "method": "openclaw/hook",
+          "params": {
+            "name": "agent_end",
+            "event": {
+              "success": true,
+              "durationMs": 1796010
+            },
+            "context": {
+              "runId": "14ce09dd-d062-56c7-83d8-759b52258d9c",
+              "agentId": "main",
+              "sessionKey": "agent:main:main",
+              "sessionId": "347dcb7d-5abb-41d1-9cfb-fbd2d35bf81e",
+              "workspaceDir": "/home/user/Documents",
+              "trigger": "user",
+              "channelId": "desktop-session"
+            }
+          }
+        }
+      },
+      {
+        "line": 629,
+        "event": {
+          "method": "openclaw/hook",
+          "params": {
+            "name": "llm_output",
+            "event": {
+              "runId": "14ce09dd-d062-56c7-83d8-759b52258d9c",
+              "lastAssistant": {
+                "stopReason": "toolUse",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Previous tool-call commentary"
+                  }
+                ]
+              }
+            },
+            "context": {
+              "runId": "14ce09dd-d062-56c7-83d8-759b52258d9c",
+              "agentId": "main",
+              "sessionKey": "agent:main:main",
+              "sessionId": "347dcb7d-5abb-41d1-9cfb-fbd2d35bf81e",
+              "workspaceDir": "/home/user/Documents",
+              "trigger": "user",
+              "channelId": "desktop-session"
+            },
+            "reply_suppressed": false
+          }
+        }
+      },
+      {
+        "line": 630,
+        "event": {
+          "method": "openclaw/completed",
+          "params": {
+            "session_id": "agent:main:main",
+            "run_id": "14ce09dd-d062-56c7-83d8-759b52258d9c",
+            "outcome": {
+              "runId": "14ce09dd-d062-56c7-83d8-759b52258d9c",
+              "status": "ok",
+              "summary": "completed",
+              "result": {
+                "meta": {
+                  "livenessState": "working",
+                  "replayInvalid": true,
+                  "stopReason": "toolUse"
+                },
+                "payloads": [
+                  {
+                    "text": "Previous tool-call commentary"
+                  }
+                ]
+              }
+            },
+            "completion_source": {
+              "kind": "gateway_original_response"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": "h020",
+    "run_id": "688712b3-27f2-5e5b-947a-d9cf5a573ba9",
+    "events": [
+      {
+        "line": 1023,
+        "event": {
+          "method": "openclaw/event",
+          "params": {
+            "type": "event",
+            "event": "agent",
+            "payload": {
+              "runId": "688712b3-27f2-5e5b-947a-d9cf5a573ba9",
+              "stream": "lifecycle",
+              "data": {
+                "phase": "error",
+                "error": "Context overflow: prompt too large for the model. Try /reset (or /new) to start a fresh session, or use a larger-context model.",
+                "livenessState": "blocked",
+                "replayInvalid": true,
+                "endedAt": 1794190000030
+              },
+              "sessionKey": "agent:main:main",
+              "seq": 5349,
+              "ts": 1794190000030
+            },
+            "seq": 4958
+          }
+        }
+      },
+      {
+        "line": 1024,
+        "event": {
+          "method": "openclaw/hook",
+          "params": {
+            "name": "agent_end",
+            "event": {
+              "success": true,
+              "durationMs": 3838380
+            },
+            "context": {
+              "runId": "688712b3-27f2-5e5b-947a-d9cf5a573ba9",
+              "agentId": "main",
+              "sessionKey": "agent:main:main",
+              "sessionId": "6eb75853-41c9-4998-b831-192a0884b246",
+              "workspaceDir": "/home/user/Documents",
+              "trigger": "user",
+              "channelId": "desktop-session"
+            }
+          }
+        }
+      },
+      {
+        "line": 1025,
+        "event": {
+          "method": "openclaw/hook",
+          "params": {
+            "name": "llm_output",
+            "event": {
+              "runId": "688712b3-27f2-5e5b-947a-d9cf5a573ba9",
+              "lastAssistant": {
+                "stopReason": "toolUse",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Previous tool-call commentary"
+                  }
+                ]
+              }
+            },
+            "context": {
+              "runId": "688712b3-27f2-5e5b-947a-d9cf5a573ba9",
+              "agentId": "main",
+              "sessionKey": "agent:main:main",
+              "sessionId": "6eb75853-41c9-4998-b831-192a0884b246",
+              "workspaceDir": "/home/user/Documents",
+              "trigger": "user",
+              "channelId": "desktop-session"
+            },
+            "reply_suppressed": false
+          }
+        }
+      },
+      {
+        "line": 1026,
+        "event": {
+          "method": "openclaw/completed",
+          "params": {
+            "session_id": "agent:main:main",
+            "run_id": "688712b3-27f2-5e5b-947a-d9cf5a573ba9",
+            "outcome": {
+              "runId": "688712b3-27f2-5e5b-947a-d9cf5a573ba9",
+              "status": "ok",
+              "summary": "completed",
+              "result": {
+                "meta": {
+                  "livenessState": "working",
+                  "replayInvalid": true,
+                  "stopReason": "toolUse"
+                },
+                "payloads": [
+                  {
+                    "text": "Previous tool-call commentary"
+                  }
+                ]
+              }
+            },
+            "completion_source": {
+              "kind": "gateway_original_response"
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "case": "h026",
+    "run_id": "7eebb50f-cbea-5860-a8e1-f3fbada9348b",
+    "events": [
+      {
+        "line": 741,
+        "event": {
+          "method": "openclaw/event",
+          "params": {
+            "type": "event",
+            "event": "agent",
+            "payload": {
+              "runId": "7eebb50f-cbea-5860-a8e1-f3fbada9348b",
+              "stream": "lifecycle",
+              "data": {
+                "phase": "error",
+                "error": "Context overflow: prompt too large for the model. Try /reset (or /new) to start a fresh session, or use a larger-context model.",
+                "livenessState": "blocked",
+                "replayInvalid": true,
+                "endedAt": 1794188471110
+              },
+              "sessionKey": "agent:main:main",
+              "seq": 2417,
+              "ts": 1794188471110
+            },
+            "seq": 1957
+          }
+        }
+      },
+      {
+        "line": 742,
+        "event": {
+          "method": "openclaw/hook",
+          "params": {
+            "name": "agent_end",
+            "event": {
+              "success": true,
+              "durationMs": 2325440
+            },
+            "context": {
+              "runId": "7eebb50f-cbea-5860-a8e1-f3fbada9348b",
+              "agentId": "main",
+              "sessionKey": "agent:main:main",
+              "sessionId": "6f0229aa-2a1d-462c-b42b-7fc01ef41b46",
+              "workspaceDir": "/home/user/Documents",
+              "trigger": "user",
+              "channelId": "desktop-session"
+            }
+          }
+        }
+      },
+      {
+        "line": 743,
+        "event": {
+          "method": "openclaw/hook",
+          "params": {
+            "name": "llm_output",
+            "event": {
+              "runId": "7eebb50f-cbea-5860-a8e1-f3fbada9348b",
+              "lastAssistant": {
+                "stopReason": "toolUse",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Previous tool-call commentary"
+                  }
+                ]
+              }
+            },
+            "context": {
+              "runId": "7eebb50f-cbea-5860-a8e1-f3fbada9348b",
+              "agentId": "main",
+              "sessionKey": "agent:main:main",
+              "sessionId": "6f0229aa-2a1d-462c-b42b-7fc01ef41b46",
+              "workspaceDir": "/home/user/Documents",
+              "trigger": "user",
+              "channelId": "desktop-session"
+            },
+            "reply_suppressed": false
+          }
+        }
+      },
+      {
+        "line": 744,
+        "event": {
+          "method": "openclaw/completed",
+          "params": {
+            "session_id": "agent:main:main",
+            "run_id": "7eebb50f-cbea-5860-a8e1-f3fbada9348b",
+            "outcome": {
+              "runId": "7eebb50f-cbea-5860-a8e1-f3fbada9348b",
+              "status": "ok",
+              "summary": "completed",
+              "result": {
+                "meta": {
+                  "livenessState": "working",
+                  "replayInvalid": true,
+                  "stopReason": "toolUse"
+                },
+                "payloads": [
+                  {
+                    "text": "Previous tool-call commentary"
+                  }
+                ]
+              }
+            },
+            "completion_source": {
+              "kind": "gateway_original_response"
+            }
+          }
+        }
+      }
+    ]
+  }
+]

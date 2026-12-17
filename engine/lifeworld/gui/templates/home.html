@@ -1,0 +1,7 @@
+{% extends "_base.html" %}
+{% block title %}应用中心{% endblock %}
+{% block app_name_block %}应用中心{% endblock %}
+{% block content %}
+<style>.home-head{padding:24px 4px 18px}.home-head h1{margin:0;font-size:1.65rem}.home-head p{margin:7px 0 0;color:var(--muted)}.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:15px}.app-tile{display:flex;align-items:center;gap:15px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 6px 18px rgba(25,37,58,.04);transition:transform .16s,box-shadow .16s}.app-tile:hover,.app-tile:focus-visible{transform:translateY(-2px);box-shadow:0 13px 28px rgba(25,37,58,.09);outline:2px solid color-mix(in srgb,var(--accent) 20%,transparent)}.app-tile img{width:54px;height:54px;border-radius:16px}.app-tile strong{display:block}.app-tile span{display:block;margin-top:5px;color:var(--muted);font-size:.8rem}</style>
+<section class="home-head"><h1>应用</h1><p>已安装的常用服务</p></section><div class="app-grid">{% for app in apps %}<a class="app-tile" href="/gui/{{ app.app_id }}/"><img src="{{ app.icon_url }}" alt=""><div><strong>{{ app.name }}</strong><span>{{ app.category }}</span></div></a>{% endfor %}</div>
+{% endblock %}

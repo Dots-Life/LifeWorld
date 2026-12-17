@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">造家</title>
+  <desc id="desc">由住宅平面、采光中庭和材质样板构成的原创图标</desc>
+  <defs>
+    <linearGradient id="shell" x1="9" y1="7" x2="55" y2="57" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F1E9DA"/>
+      <stop offset="1" stop-color="#DCC9AE"/>
+    </linearGradient>
+    <linearGradient id="court" x1="28" y1="21" x2="42" y2="43" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D8E3D7"/>
+      <stop offset="1" stop-color="#8EA991"/>
+    </linearGradient>
+    <filter id="lift" x="-15%" y="-15%" width="130%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#47392C" flood-opacity=".24"/>
+    </filter>
+  </defs>
+  <rect x="5" y="5" width="54" height="54" rx="15" fill="#263934"/>
+  <path d="M15 17.5 31.5 11 49 17.5v29L32.4 53 15 46.5Z" fill="url(#shell)" filter="url(#lift)"/>
+  <path d="M15 17.5 31.5 24 49 17.5M31.5 24v29M15 35.5l16.5 6.3L49 35.5" fill="none" stroke="#8E745A" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="m31.5 24 10.2 3.9v11.4l-10.2 3.8-9.8-3.8V27.9Z" fill="url(#court)" stroke="#49665C" stroke-width="1.8"/>
+  <path d="m34.8 39.4 3.2-7.3 3.7 7.2" fill="none" stroke="#F4F0E6" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="38" cy="31.2" r="1.5" fill="#F4F0E6"/>
+  <path d="M20 19.7v11.8l6.6 2.5V22.2M37 21.8v-4.9l6.6 2.4v10.3" fill="none" stroke="#B69C7E" stroke-width="1.5"/>
+  <path d="M18.5 42.2 26 45v4.8M38.2 45l7.1-2.7v5" fill="none" stroke="#B69C7E" stroke-width="1.5"/>
+</svg>

@@ -1,0 +1,91 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -111,6 +111,32 @@
+ 					* (NSEC_PER_SEC / HZ);
+ }
+ 
++/* Host time only schedules CPU alarms; it never changes the guest clock or
++ * authorizes a RUN. Retain time spent parked in the external coordinator so
++ * an overdue native timer is requested immediately, not after another full
++ * interval. Only an authoritative forward grant can move this alarm baseline.
++ */
++static unsigned long long tt_cpu_host_anchor;
++static unsigned long long tt_cpu_virtual_anchor;
++
++static unsigned long long tt_cpu_projection(void)
++{
++	unsigned long long host = os_nsecs();
++
++	if (!tt_cpu_host_anchor) {
++		tt_cpu_host_anchor = host;
++		tt_cpu_virtual_anchor = time_travel_time;
++	}
++	return tt_cpu_virtual_anchor + host - tt_cpu_host_anchor;
++}
++
++static unsigned long long tt_cpu_delay(unsigned long long deadline)
++{
++	unsigned long long projected = tt_cpu_projection();
++
++	return deadline > projected ? deadline - projected : 1;
++}
++
+ static void time_travel_set_time(unsigned long long ns)
+ {
+ 	if (unlikely(ns < time_travel_time))
+@@ -119,6 +145,10 @@
+ 	else if (unlikely(ns >= S64_MAX))
+ 		panic("The system was going to sleep forever, aborting");
+ 
++	if (time_travel_external_cpu && ns > tt_cpu_projection()) {
++		tt_cpu_host_anchor = os_nsecs();
++		tt_cpu_virtual_anchor = ns;
++	}
+ 	time_travel_time = ns;
+ }
+ 
+@@ -703,7 +733,9 @@
+ 
+ 	if ((time_travel_mode == TT_MODE_BASIC || time_travel_external_cpu) &&
+ 	    time_travel_timer_event.pending) {
+-		if (time_travel_timer_event.fn == time_travel_periodic_timer) {
++		if (time_travel_external_cpu) {
++			os_timer_one_shot(tt_cpu_delay(time_travel_timer_event.time));
++		} else if (time_travel_timer_event.fn == time_travel_periodic_timer) {
+ 			/*
+ 			 * This is somewhat wrong - we should get the first
+ 			 * one sooner like the os_timer_one_shot() below...
+@@ -848,6 +880,8 @@
+ 		os_timer_disable();
+ 		if (time_travel_timer_event.pending)
+ 			time_travel_update_time(time_travel_timer_event.time, false);
++		if (time_travel_timer_event.pending)
++			os_timer_one_shot(tt_cpu_delay(time_travel_timer_event.time));
+ 		local_irq_restore(flags);
+ 		return;
+ 	}
+@@ -884,8 +918,10 @@
+ 				      time_travel_time + interval);
+ 	}
+ 
+-	if (time_travel_mode != TT_MODE_INFCPU &&
+-	    (time_travel_mode != TT_MODE_EXTERNAL || time_travel_external_cpu))
++	if (time_travel_external_cpu)
++		os_timer_one_shot(tt_cpu_delay(time_travel_timer_event.time));
++	else if (time_travel_mode != TT_MODE_INFCPU &&
++		 time_travel_mode != TT_MODE_EXTERNAL)
+ 		os_timer_set_interval(interval);
+ 
+ 	return 0;
+@@ -904,8 +940,10 @@
+ 				      time_travel_time + delta);
+ 	}
+ 
++	if (time_travel_external_cpu)
++		return os_timer_one_shot(tt_cpu_delay(time_travel_timer_event.time));
+ 	if (time_travel_mode != TT_MODE_INFCPU &&
+-	    (time_travel_mode != TT_MODE_EXTERNAL || time_travel_external_cpu))
++	    time_travel_mode != TT_MODE_EXTERNAL)
+ 		return os_timer_one_shot(delta);
+ 
+ 	return 0;

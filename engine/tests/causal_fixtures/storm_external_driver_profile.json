@@ -1,0 +1,38 @@
+{
+  "schema_id": "lifeworld.external-driver.weather-profile",
+  "profile_ref": "scenario-profile:xihe-coastal-storm",
+  "hazard_kind": "typhoon",
+  "source_ref": "source:xihe-weather-world-data",
+  "observation_stages": [
+    {
+      "phase": "initial",
+      "delay_after_previous_sec": {
+        "minimum": 60,
+        "maximum": 600
+      },
+      "wind_speed_mps": {
+        "minimum": 24.0,
+        "maximum": 34.0
+      },
+      "rainfall_mm_per_hour": {
+        "minimum": 15.0,
+        "maximum": 35.0
+      }
+    },
+    {
+      "phase": "peak",
+      "delay_after_previous_sec": {
+        "minimum": 2700,
+        "maximum": 4200
+      },
+      "wind_speed_mps": {
+        "minimum": 34.0,
+        "maximum": 48.0
+      },
+      "rainfall_mm_per_hour": {
+        "minimum": 35.0,
+        "maximum": 70.0
+      }
+    }
+  ]
+}

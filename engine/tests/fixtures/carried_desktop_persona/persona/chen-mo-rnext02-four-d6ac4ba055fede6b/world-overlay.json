@@ -1,0 +1,28 @@
+{
+  "schema_id": "lifeworld.world-overlay",
+  "engine_version": "lifeworld-v2.7",
+  "overlay_id": "persona:chen-mo@1.0.0",
+  "scope": "persona",
+  "default_provenance": {
+    "source_id": "vibelifebench:persona:chen-mo",
+    "data_mode": "synthetic",
+    "method": "authored-persona",
+    "confidence": 1.0
+  },
+  "dynamics": {},
+  "operations": [
+    {
+      "operation": "add",
+      "collection": "identities",
+      "data": {
+        "subject_id": "${persona.id}",
+        "kind": "person",
+        "name": "陈墨",
+        "attributes": {
+          "role": "persona",
+          "home_district": "徐家汇"
+        }
+      }
+    }
+  ]
+}

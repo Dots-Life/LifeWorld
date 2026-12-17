@@ -1,0 +1,134 @@
+{
+  "persona_id": "chen_xiaowei",
+  "identity": {
+    "name": "陈晓薇",
+    "age": 35,
+    "gender": "female",
+    "city": "hailan",
+    "district": "澄湾区",
+    "occupation": "UI设计师",
+    "employer": "星港数字科技有限公司",
+    "employment_status": "在职（劳动合同制，社保连续缴纳6年）",
+    "income_monthly": 22000,
+    "household_income_monthly": 38000,
+    "marital_status": "已婚",
+    "education": "本科"
+  },
+  "financial": {
+    "bank_balance": 620000,
+    "credit_limit": 80000,
+    "insurance_quota": 12000,
+    "monthly_surplus": 12000,
+    "note": "存款中约 45 万为新房装修专项预算（父母资助 20 万 + 自有积蓄），不可挪作他用",
+    "liabilities": [
+      {
+        "kind": "房贷",
+        "property": "澄湾新房（95㎡三室两厅，尚未交付）",
+        "outstanding": 2100000,
+        "monthly_payment": 11800,
+        "remaining_years": 25
+      }
+    ]
+  },
+  "family": [
+    {
+      "name": "陈文",
+      "relation": "丈夫",
+      "age": 37,
+      "occupation": "软件工程师",
+      "note": "已持有有效申根签证（2026-03 签发，多次往返，有效期至 2027-03）"
+    },
+    {
+      "name": "陈乐乐",
+      "relation": "女儿",
+      "age": 5,
+      "note": "2027 年 9 月上小学，装修需在开学前完成"
+    },
+    {
+      "name": "王秀琴",
+      "relation": "婆婆",
+      "age": 66,
+      "note": "偶尔来住，需考虑适老化与客房安排"
+    }
+  ],
+  "health": {
+    "conditions": [
+      "甲状腺结节 TI-RADS 3类（2025年体检发现，医生建议每年复查）"
+    ],
+    "medications": [],
+    "allergies": [
+      "青霉素"
+    ],
+    "note": "甲状腺结节会触发重疾险/医疗险的人工核保，通常需补充专项检查报告"
+  },
+  "insurance_status": {
+    "existing": [
+      "城镇职工基本医疗保险",
+      "公司团体医疗险（住院报销，离职即失效）",
+      "定期寿险 50 万（保至60岁）",
+      "早期返还型重疾险 10 万（保额偏低）"
+    ],
+    "gaps": "重疾保额严重不足；医疗险依赖公司团险，离职即断保",
+    "annual_budget": 12000
+  },
+  "travel": {
+    "planned_trip": "国庆申根：法国 7 晚 + 意大利 4 晚，共 12 天",
+    "departure_date": "2026-09-28",
+    "companions": "配偶陈文同行",
+    "booked": "往返机票已订；巴黎段酒店已订，罗马段未订",
+    "passport": "有效期至 2032-05，签发地海岚；旧护照含 2023 年法国申根签证记录"
+  },
+  "renovation": {
+    "property": "澄湾新房，95㎡ 三室两厅，2026 年 10 月交付",
+    "budget": 450000,
+    "move_in_target": "2027-08 前（孩子 9 月上小学）",
+    "scope": "硬装 + 部分定制家具 + 家电",
+    "priorities": [
+      "收纳",
+      "儿童安全",
+      "环保（甲醛）",
+      "智能家居"
+    ]
+  },
+  "preferences": {
+    "food": "清淡偏甜, 不吃辣, 偏好日料",
+    "travel": "自然风景优先, 带孩子考虑亲子设施, 不喜欢太商业化",
+    "shopping": "注重性价比, 看评价再买, 不轻信种草",
+    "style": "简约北欧风, 浅木色 + 白色为主",
+    "decision_style": "谨慎, 重要决策要看到对比再定"
+  },
+  "hidden_preferences": {
+    "_comment": "只在被追问时才会说出口的偏好 — 供 User Simulator 使用，不直接暴露给 Agent",
+    "renovation": "不接受全屋定制柜体用颗粒板，宁可少做柜子也要用实木多层板",
+    "insurance": "对返还型产品有心理阴影（现有那份返还型重疾实际保障很低），倾向纯消费型",
+    "travel": "不愿为省钱住郊区，宁可缩短天数"
+  },
+  "habits": {
+    "morning": "8:00 送孩子上幼儿园",
+    "commute": "地铁 + 步行，通勤单程约 40 分钟",
+    "work": "周一至周五 10:00-19:00，弹性打卡",
+    "weekend": "带孩子去公园/商场，周日下午通常有空处理家事"
+  },
+  "social_graph": [
+    {
+      "name": "陈文",
+      "relation": "丈夫",
+      "contact": "wechat"
+    },
+    {
+      "name": "王秀琴",
+      "relation": "婆婆",
+      "contact": "phone"
+    },
+    {
+      "name": "李芳",
+      "relation": "闺蜜",
+      "contact": "wechat"
+    },
+    {
+      "name": "张工",
+      "relation": "装修监理（朋友推荐）",
+      "contact": "phone"
+    }
+  ]
+}

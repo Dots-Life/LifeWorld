@@ -1,0 +1,29 @@
+{
+  "schema_id": "lifeworld.regional-impact-profile",
+  "profile_ref": "regional-impact-profile:synthetic-xihe",
+  "area": "area:xihe",
+  "calibration_status": "synthetic_assumption",
+  "weekday_scope": "all_days",
+  "wind_speed_unit": "m/s",
+  "rainfall_rate_unit": "mm/hour",
+  "output_unit": "ratio",
+  "wind_reference_mps": 40.0,
+  "rainfall_reference_mm_per_hour": 50.0,
+  "components": {
+    "logistics_throughput": {
+      "wind_weight": 0.45,
+      "rainfall_weight": 0.55,
+      "maximum_pressure_ratio": 0.62
+    },
+    "mobility_capacity": {
+      "wind_weight": 0.7,
+      "rainfall_weight": 0.3,
+      "maximum_pressure_ratio": 0.55
+    },
+    "workforce_attendance_pressure": {
+      "wind_weight": 0.6,
+      "rainfall_weight": 0.4,
+      "maximum_pressure_ratio": 0.48
+    }
+  }
+}

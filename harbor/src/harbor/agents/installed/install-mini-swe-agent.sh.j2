@@ -1,0 +1,93 @@
+#!/bin/bash
+# 带时间戳的 xtrace,便于看每步耗时。
+export PS4='+ [$(date "+%H:%M:%S.%3N")] '
+set -xeuo pipefail
+
+# curl/build-tools 仅联网回退需要;离线资产(/data/bin/uv)就位则跳过(免 deny-all 下 apt 联网拖挂)。
+if ! command -v curl >/dev/null 2>&1 && ! [ -x /data/bin/uv ]; then
+    # 沙箱 /tmp 对 _apt 不可写,update 会静默留旧索引致 install 404;以 root 跑 apt 修复。
+    if   command -v apt-get >/dev/null 2>&1; then apt-get -o APT::Sandbox::User=root update && apt-get -o APT::Sandbox::User=root -o DPkg::Lock::Timeout=300 -o Dir::Cache::archives=/var/cache/apt-harbor -o APT::Keep-Downloaded-Packages=true install -y curl build-essential git
+    elif command -v apk     >/dev/null 2>&1; then apk add --no-cache curl git build-base
+    elif command -v dnf     >/dev/null 2>&1; then dnf install -y curl git gcc gcc-c++ make
+    elif command -v yum     >/dev/null 2>&1; then yum install -y curl git gcc gcc-c++ make
+    fi
+fi
+
+# uv:优先用 OSS 预置的 /data/bin/uv(离线);无则从 github 下载到 /usr/local/bin。
+[ -x /data/bin/uv ] && export PATH="/data/bin:$PATH"
+command -v uv >/dev/null 2>&1 || \
+    curl -LsSf https://github.com/astral-sh/uv/releases/download/0.7.13/uv-x86_64-unknown-linux-musl.tar.gz | tar xz -C /usr/local/bin --strip-components=1
+
+# 固定 tool bin 到 /usr/local/bin;有些镜像 XDG_DATA_HOME 不在 PATH(否则 install 退 127)。
+export UV_TOOL_BIN_DIR=/usr/local/bin
+export PATH="/usr/local/bin:$HOME/.local/bin:/root/.local/bin:$PATH"
+export UV_HTTP_TIMEOUT=300  # 默认 30s 多 pod 同抢 PyPI 会超时
+# copy 而非 hardlink:cache/venv 跨文件系统,并发 hardlink 会毁 tokenizers .so。
+export UV_LINK_MODE=copy
+
+# --force --reinstall:让重试能修复损坏安装(否则跳过"已安装")。
+# --with fastapi:litellm 新版 completion(tools=...) 会 import litellm.proxy(需 fastapi 可选依赖),不装则每次模型调用炸 ModuleNotFoundError(offline wheelhouse 行除外:离线源无该 wheel)。
+install_agent() {
+    # transformers 固定 4.55.2(5.x 加载不了 dots3 tokenizer);managed 3.12(镜像可能只带 3.9)。
+    # /data/swe-agent = 本地 fork(nex 走 OSS、k8s 走 hostPath 挂载),都从它装;/repos 与 PyPI 走下面简单分支。
+    if [ -d "/data/swe-agent" ]; then
+        # OSS(nex)专有:预建 wheelhouse -> --offline 装,一次大 tar 读规避 ossfs2 小文件延迟。
+        if awk '$2=="/data"{print $3}' /proc/mounts | grep -q oss \
+           && [ -f /data/wheelhouse.tar ] && [ -f /data/uv_python.tar ] && [ ! -d /tmp/wheels ]; then
+            mkdir -p /tmp/wheels /tmp/uv_python
+            tar -xf /data/wheelhouse.tar -C /tmp/wheels
+            tar -xf /data/uv_python.tar -C /tmp/uv_python
+            # STOPGAP:uv_python.tar 规范名链接是绝对路径(构建目录 /tmp/uv_pyseed),解压后悬空致新版 uv 找不到解释器;
+            # 此处改写为相对链接兜底。根治应在上游打包 tar 时用相对链接(ln -r),那样各消费端无需修。
+            for _l in /tmp/uv_python/cpython-*-linux-*; do
+                [ -L "$_l" ] && ln -sfn "$(basename "$(readlink "$_l")")" "$_l"
+            done
+            export UV_PYTHON_INSTALL_DIR=/tmp/uv_python
+        fi
+        if [ -d /tmp/wheels ]; then
+            uv tool install --python 3.12 --with 'transformers==4.55.2' --find-links /tmp/wheels --offline /tmp/wheels/mini_swe_agent-*.whl
+        else
+            # 无 wheelhouse:从本地副本构建(OSS 上原地构建会 race egg_info -> Errno 22)。
+            rm -rf /tmp/swe-agent && cp -a /data/swe-agent /tmp/swe-agent
+            # musl(Alpine)镜像:managed 3.12 是 gnu,却按宿主 libc 选了 musl 的 pydantic_core wheel
+            # -> 加载不了 .so 自检失败。改用镜像自带 musl python 让 libc 与 wheel ABI 匹配。
+            if [ -f /lib/ld-musl-x86_64.so.1 ]; then
+                SYS_PY="$(command -v python3 || true)"
+                uv tool install --force --reinstall ${SYS_PY:+--python "$SYS_PY"} --with 'transformers==4.55.2' --with fastapi /tmp/swe-agent
+            else
+                uv tool install --python 3.12 --with 'transformers==4.55.2' --with fastapi /tmp/swe-agent
+            fi
+        fi
+    elif [ -d "/repos/mini-swe-agent" ]; then
+        # 与 /data/swe-agent 分支同理:镜像自带 python 可能 <3.10(如 3.8),须用 managed 3.12;musl 镜像用系统 python 保 ABI 匹配。
+        if [ -f /lib/ld-musl-x86_64.so.1 ]; then
+            SYS_PY="$(command -v python3 || true)"
+            uv tool install --force --reinstall ${SYS_PY:+--python "$SYS_PY"} --with 'transformers==4.55.2' --with fastapi /repos/mini-swe-agent
+        else
+            uv tool install --force --reinstall --python 3.12 --with 'transformers==4.55.2' --with fastapi /repos/mini-swe-agent
+        fi
+{% if version %}
+    else
+        uv tool install --force --reinstall --with fastapi mini-swe-agent=={{ version }}
+{% else %}
+    else
+        uv tool install --force --reinstall --with fastapi mini-swe-agent
+{% endif %}
+    fi
+}
+
+# 并发安装可能产出半链接的 .so;--help 因懒加载查不出。改用导入 run+model 模块校验,失败则重试。
+for attempt in 1 2 3; do
+    if install_agent \
+        && "$(uv tool dir)/mini-swe-agent/bin/python" -c \
+            "import minisweagent.run.mini, minisweagent.models.litellm_model" >/dev/null 2>&1; then
+        installed=1
+        break
+    fi
+    echo "mini-swe-agent install/import broken (attempt ${attempt}), retrying..."
+    sleep 3
+done
+[ "${installed:-}" = 1 ] || { echo "mini-swe-agent install failed after retries" >&2; exit 1; }
+
+mini-swe-agent --help
+echo "INSTALL_SUCCESS"

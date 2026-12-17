@@ -1,0 +1,19 @@
+{
+  "persona_id": "chen_mo",
+  "identity": {
+    "name": "陈墨",
+    "city": "shanghai",
+    "age": 37,
+    "occupation": "行政运营经理",
+    "employer": "澜序咨询",
+    "email": "chen.mo@mail.chengchuan.cn"
+  },
+  "preferences": {
+    "language": "zh-CN"
+  },
+  "financial": {
+    "bank_balance": 60000,
+    "credit_limit": 20000,
+    "insurance_quota": 12000
+  }
+}

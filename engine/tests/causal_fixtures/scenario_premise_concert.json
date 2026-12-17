@@ -1,0 +1,29 @@
+{
+  "schema_id": "lifeworld.scenario-premise",
+  "premise_ref": "scenario-premise:xihe-evening-concert",
+  "participants": [],
+  "places": [
+    "area:xihe",
+    "place:xihe-arena"
+  ],
+  "time_windows": [
+    {
+      "time_window_ref": "time-window:xihe-evening-concert",
+      "starts_at": "2026-09-01T17:00:00+08:00",
+      "ends_at": "2026-09-01T23:00:00+08:00"
+    }
+  ],
+  "elements": [
+    {
+      "element_ref": "premise-element:scheduled-concert",
+      "kind": "external_situation",
+      "type": "profiled_external_situation",
+      "place_refs": [
+        "area:xihe",
+        "place:xihe-arena"
+      ],
+      "time_window_ref": "time-window:xihe-evening-concert",
+      "profile_ref": "scenario-profile:arena-concert-evening"
+    }
+  ]
+}

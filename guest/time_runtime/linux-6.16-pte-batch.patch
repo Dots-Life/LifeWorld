@@ -1,0 +1,21 @@
+Subject: [PATCH] um: advance batched PTEs by one physical page
+
+set_ptes() must map consecutive PFNs. Adding the remaining batch length
+instead skips physical pages whenever nr > 2. io_uring's vm_insert_pages()
+then maps unrelated pages and exec/unmap corrupts their reference counts.
+The native desktop probe reproduces this while Node starts Codex.
+
+Keep the original batch length for the TLB synchronization range and advance
+the PTE by exactly one page on every iteration, as in the generic helper.
+
+--- a/arch/um/include/asm/pgtable.h
++++ b/arch/um/include/asm/pgtable.h
+@@ -248,7 +248,7 @@ static inline void set_ptes(struct mm_struct *mm, unsigned long addr,
+ 		if (--nr == 0)
+ 			break;
+ 		ptep++;
+-		pte = __pte(pte_val(pte) + (nr << PFN_PTE_SHIFT));
++		pte = __pte(pte_val(pte) + (1UL << PFN_PTE_SHIFT));
+ 	}
+ 
+ 	um_tlb_mark_sync(mm, addr, addr + length);

@@ -1,0 +1,32 @@
+{
+  "schema_id": "lifeworld.desktop-data-pack",
+  "engine_version": "lifeworld-v2.7",
+  "pack_id": "cn-personal-desktop",
+  "version": "2026.11.81035",
+  "default_mtime": 1788192000,
+  "entries": [
+    {
+      "op": "remove",
+      "target": {
+        "root": "documents",
+        "path": "QGroundControl"
+      }
+    },
+    {
+      "op": "add",
+      "source": "Documents/生活资料/常用号码.txt",
+      "target": {
+        "root": "documents",
+        "path": "生活资料/常用号码.txt"
+      }
+    },
+    {
+      "op": "add",
+      "source": "Documents/表格/家庭收支模板.csv",
+      "target": {
+        "root": "documents",
+        "path": "表格/家庭收支模板.csv"
+      }
+    }
+  ]
+}

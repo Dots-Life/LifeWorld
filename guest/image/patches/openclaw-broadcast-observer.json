@@ -1,0 +1,9 @@
+{
+  "id": "openclaw-2026.4.15-original-broadcast-observer",
+  "package_version": "2026.4.15",
+  "path": "dist/server.impl-GQ72oJBa.js",
+  "source_sha256": "a7de66b2e3f837ca43417a3970c9c6ec1585c7e1a06f1917b55681ec87b6699f",
+  "patched_sha256": "94784f981b450bd9f11a92d2df9c35b06e09188aa5e074c7d30e5486a4b8e647",
+  "before": "\t\tif (shouldLogWs()) {\n\t\t\tconst logMeta = {\n\t\t\t\tevent,\n\t\t\t\tseq: eventSeq ?? \"targeted\",",
+  "after": "\t\ttry {\n\t\t\tglobalThis[Symbol.for(\"harbor.openclaw.nativeGatewayBroadcastObserver.v1\")]?.(frame);\n\t\t} catch {\n\t\t\tglobalThis[Symbol.for(\"harbor.openclaw.nativeGatewayBroadcastObserverFailure.v1\")] = true;\n\t\t}\n\t\tif (shouldLogWs()) {\n\t\t\tconst logMeta = {\n\t\t\t\tevent,\n\t\t\t\tseq: eventSeq ?? \"targeted\","
+}

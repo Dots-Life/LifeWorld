@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title desc">
+  <title id="title">文档管家</title>
+  <desc id="desc">交叠的纸页形成安静的归档空间</desc>
+  <defs>
+    <linearGradient id="tile" x1="8" y1="5" x2="56" y2="59" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#4B62D8"/>
+      <stop offset="1" stop-color="#223778"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="20" y1="16" x2="45" y2="49" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#DDE5FF"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#142252" flood-opacity=".35"/>
+    </filter>
+  </defs>
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="url(#tile)"/>
+  <path d="M17.5 20.5 35.2 14l11.3 6.2v25.3l-17.7 5.8-11.3-6.2Z" fill="#14295F" opacity=".4"/>
+  <g filter="url(#shadow)">
+    <path d="M17 17.5h18.4l9.6 9.7v20.1c0 1.5-1.2 2.7-2.7 2.7H17z" fill="#B8C7F4"/>
+    <path d="M21 14h17.2L47 22.9v20.4c0 1.5-1.2 2.7-2.7 2.7H21z" fill="url(#paper)"/>
+    <path d="M38.2 14v7.1c0 1 .8 1.8 1.8 1.8h7" fill="#B9C8F2"/>
+    <path d="M27 27h13M27 32h13M27 37h9" stroke="#5067BA" stroke-width="2.4" stroke-linecap="round"/>
+  </g>
+  <path d="M14 18v28.5c0 2.5 2 4.5 4.5 4.5H40" fill="none" stroke="#91A5EA" stroke-width="2.2" stroke-linecap="round" opacity=".78"/>
+</svg>

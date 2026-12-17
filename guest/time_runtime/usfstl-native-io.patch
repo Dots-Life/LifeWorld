@@ -1,0 +1,64 @@
+--- a/include/usfstl/loop.h
++++ b/include/usfstl/loop.h
+@@ -48,6 +48,9 @@
+  * to synchronize time with the wallclock scheduler.
+  */
+ extern void (*g_usfstl_loop_pre_handler_fn)(void *data);
++/* Native callback boundaries; fd is captured before handlers can free entries. */
++extern void (*g_usfstl_loop_handler_enter_fn)(int fd);
++extern void (*g_usfstl_loop_handler_leave_fn)(int fd);
+ extern void *g_usfstl_loop_pre_handler_fn_data;
+ 
+ /**
+--- a/src/loop.c
++++ b/src/loop.c
+@@ -24,6 +24,8 @@
+ 	USFSTL_LIST_INIT(g_usfstl_loop_entries);
+ void (*g_usfstl_loop_pre_handler_fn)(void *);
+ void *g_usfstl_loop_pre_handler_fn_data;
++void (*g_usfstl_loop_handler_enter_fn)(int fd);
++void (*g_usfstl_loop_handler_leave_fn)(int fd);
+ 
+ 
+ void usfstl_loop_register(struct usfstl_loop_entry *entry)
+@@ -68,9 +70,14 @@
+ 		if (!FD_ISSET(tmp->fd, &rd_set))
+ 			continue;
+ 
++		int fd = tmp->fd;
++		if (g_usfstl_loop_handler_enter_fn)
++			g_usfstl_loop_handler_enter_fn(fd);
+ 		if (g_usfstl_loop_pre_handler_fn)
+ 			g_usfstl_loop_pre_handler_fn(data);
+ 		tmp->handler(tmp);
++		if (g_usfstl_loop_handler_leave_fn)
++			g_usfstl_loop_handler_leave_fn(fd);
+ 		return;
+ 	}
+ }
+--- a/include/usfstl/schedctrl.h
++++ b/include/usfstl/schedctrl.h
+@@ -91,6 +91,8 @@
+  * @ctrl: scheduler control
+  * @bc_message: the broadcast message
+  */
++uint64_t usfstl_sched_ctrl_get_tod(struct usfstl_sched_ctrl *ctrl);
++
+ void usfstl_sched_ctrl_send_bc(struct usfstl_sched_ctrl *ctrl, uint64_t bc_message);
+ 
+ #endif // _USFSTL_SCHEDCTRL_H_
+--- a/src/schedctrl.c
++++ b/src/schedctrl.c
+@@ -193,6 +193,12 @@
+ 	}
+ }
+ 
++uint64_t usfstl_sched_ctrl_get_tod(struct usfstl_sched_ctrl *ctrl)
++{
++	usfstl_sched_ctrl_send_msg(ctrl, UM_TIMETRAVEL_GET_TOD, 0);
++	return ctrl->ack_time;
++}
++
+ void usfstl_sched_ctrl_send_bc(struct usfstl_sched_ctrl *ctrl, uint64_t bc_message)
+ {
+ 	USFSTL_ASSERT(ctrl->started, "Cannot send braodcast message until started");

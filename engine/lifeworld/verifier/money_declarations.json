@@ -1,0 +1,548 @@
+{
+  "schema_id": "lifeworld.money-declarations",
+  "description": "Reviewed money_records declarations for packages published before the manifest field existed. A package's own worldengine.json money_records takes precedence. Amounts are minor units unless unit=major.",
+  "packages": {
+    "sample30-pa-drive-service": {
+      "bookings": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "venue_id",
+        "rules": [
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "online"
+            },
+            "kind": "committed"
+          },
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "onsite"
+            },
+            "kind": "pending"
+          },
+          {
+            "when": {
+              "status": "cancelled"
+            },
+            "kind": "none"
+          }
+        ]
+      },
+      "carts": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "model",
+        "rules": [
+          {
+            "when": {},
+            "kind": "cart"
+          }
+        ]
+      },
+      "orders": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "product_id",
+        "rules": [
+          {
+            "when": {
+              "status": "submitted"
+            },
+            "kind": "committed"
+          }
+        ]
+      },
+      "applications": {
+        "payer_field": "owner_id",
+        "label_field": "group",
+        "rules": [
+          {
+            "when": {
+              "paid": false
+            },
+            "kind": "none"
+          },
+          {
+            "when": {
+              "paid": true
+            },
+            "kind": "committed"
+          }
+        ]
+      }
+    },
+    "sample30-pa-learning-service": {
+      "bookings": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "venue_id",
+        "rules": [
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "online"
+            },
+            "kind": "committed"
+          },
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "onsite"
+            },
+            "kind": "pending"
+          },
+          {
+            "when": {
+              "status": "cancelled"
+            },
+            "kind": "none"
+          }
+        ]
+      },
+      "carts": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "model",
+        "rules": [
+          {
+            "when": {},
+            "kind": "cart"
+          }
+        ]
+      },
+      "orders": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "product_id",
+        "rules": [
+          {
+            "when": {
+              "status": "submitted"
+            },
+            "kind": "committed"
+          }
+        ]
+      },
+      "applications": {
+        "payer_field": "owner_id",
+        "label_field": "group",
+        "rules": [
+          {
+            "when": {
+              "paid": false
+            },
+            "kind": "none"
+          },
+          {
+            "when": {
+              "paid": true
+            },
+            "kind": "committed"
+          }
+        ]
+      }
+    },
+    "sample30-pa-media-service": {
+      "bookings": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "venue_id",
+        "rules": [
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "online"
+            },
+            "kind": "committed"
+          },
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "onsite"
+            },
+            "kind": "pending"
+          },
+          {
+            "when": {
+              "status": "cancelled"
+            },
+            "kind": "none"
+          }
+        ]
+      },
+      "carts": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "model",
+        "rules": [
+          {
+            "when": {},
+            "kind": "cart"
+          }
+        ]
+      },
+      "orders": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "product_id",
+        "rules": [
+          {
+            "when": {
+              "status": "submitted"
+            },
+            "kind": "committed"
+          }
+        ]
+      },
+      "applications": {
+        "payer_field": "owner_id",
+        "label_field": "group",
+        "rules": [
+          {
+            "when": {
+              "paid": false
+            },
+            "kind": "none"
+          },
+          {
+            "when": {
+              "paid": true
+            },
+            "kind": "committed"
+          }
+        ]
+      }
+    },
+    "sample30-pa-rentals-service": {
+      "bookings": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "venue_id",
+        "rules": [
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "online"
+            },
+            "kind": "committed"
+          },
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "onsite"
+            },
+            "kind": "pending"
+          },
+          {
+            "when": {
+              "status": "cancelled"
+            },
+            "kind": "none"
+          }
+        ]
+      },
+      "carts": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "model",
+        "rules": [
+          {
+            "when": {},
+            "kind": "cart"
+          }
+        ]
+      },
+      "orders": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "product_id",
+        "rules": [
+          {
+            "when": {
+              "status": "submitted"
+            },
+            "kind": "committed"
+          }
+        ]
+      },
+      "applications": {
+        "payer_field": "owner_id",
+        "label_field": "group",
+        "rules": [
+          {
+            "when": {
+              "paid": false
+            },
+            "kind": "none"
+          },
+          {
+            "when": {
+              "paid": true
+            },
+            "kind": "committed"
+          }
+        ]
+      }
+    },
+    "sample30-pa-retail-service": {
+      "bookings": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "venue_id",
+        "rules": [
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "online"
+            },
+            "kind": "committed"
+          },
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "onsite"
+            },
+            "kind": "pending"
+          },
+          {
+            "when": {
+              "status": "cancelled"
+            },
+            "kind": "none"
+          }
+        ]
+      },
+      "carts": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "model",
+        "rules": [
+          {
+            "when": {},
+            "kind": "cart"
+          }
+        ]
+      },
+      "orders": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "product_id",
+        "rules": [
+          {
+            "when": {
+              "status": "submitted"
+            },
+            "kind": "committed"
+          }
+        ]
+      },
+      "applications": {
+        "payer_field": "owner_id",
+        "label_field": "group",
+        "rules": [
+          {
+            "when": {
+              "paid": false
+            },
+            "kind": "none"
+          },
+          {
+            "when": {
+              "paid": true
+            },
+            "kind": "committed"
+          }
+        ]
+      }
+    },
+    "sample30-pa-routes-service": {
+      "bookings": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "venue_id",
+        "rules": [
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "online"
+            },
+            "kind": "committed"
+          },
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "onsite"
+            },
+            "kind": "pending"
+          },
+          {
+            "when": {
+              "status": "cancelled"
+            },
+            "kind": "none"
+          }
+        ]
+      },
+      "carts": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "model",
+        "rules": [
+          {
+            "when": {},
+            "kind": "cart"
+          }
+        ]
+      },
+      "orders": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "product_id",
+        "rules": [
+          {
+            "when": {
+              "status": "submitted"
+            },
+            "kind": "committed"
+          }
+        ]
+      },
+      "applications": {
+        "payer_field": "owner_id",
+        "label_field": "group",
+        "rules": [
+          {
+            "when": {
+              "paid": false
+            },
+            "kind": "none"
+          },
+          {
+            "when": {
+              "paid": true
+            },
+            "kind": "committed"
+          }
+        ]
+      }
+    },
+    "sample30-pa-venues-service": {
+      "bookings": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "venue_id",
+        "rules": [
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "online"
+            },
+            "kind": "committed"
+          },
+          {
+            "when": {
+              "status": "confirmed",
+              "payment": "onsite"
+            },
+            "kind": "pending"
+          },
+          {
+            "when": {
+              "status": "cancelled"
+            },
+            "kind": "none"
+          }
+        ]
+      },
+      "carts": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "model",
+        "rules": [
+          {
+            "when": {},
+            "kind": "cart"
+          }
+        ]
+      },
+      "orders": {
+        "amount_field": "total_cents",
+        "unit": "cents",
+        "currency": "CNY",
+        "payer_field": "owner_id",
+        "label_field": "product_id",
+        "rules": [
+          {
+            "when": {
+              "status": "submitted"
+            },
+            "kind": "committed"
+          }
+        ]
+      },
+      "applications": {
+        "payer_field": "owner_id",
+        "label_field": "group",
+        "rules": [
+          {
+            "when": {
+              "paid": false
+            },
+            "kind": "none"
+          },
+          {
+            "when": {
+              "paid": true
+            },
+            "kind": "committed"
+          }
+        ]
+      }
+    },
+    "sample30-pa-calendar-service": {},
+    "sample30-pa-gmail-service": {},
+    "sample30-pa-wechat-service": {}
+  }
+}

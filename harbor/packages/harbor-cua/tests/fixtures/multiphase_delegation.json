@@ -1,0 +1,10 @@
+{
+  "schema_id": "lifeworld.test-fixture.multiphase-delegation",
+  "description": "I-17 integration fixture: one opening request plus two delegations the user sends later at scheduled world times. Modeled on the Hangzhou itinerary task (1 opening + 7 scheduled delegations), reduced to 2.",
+  "agent_runtime": {"completion": "quiescence", "world_deadline_sec": 259200},
+  "opening": "帮我把周末去杭州的高铁票订好，订好告诉我。",
+  "phases": [
+    {"id": "phase-2", "at_sec": 7200, "message": "再帮我订一下西湖边的酒店，两晚。"},
+    {"id": "phase-3", "at_sec": 86400, "message": "最后帮我约一家周六晚上的杭帮菜馆。"}
+  ]
+}

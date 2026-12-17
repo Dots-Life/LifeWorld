@@ -1,0 +1,18 @@
+services:
+  sidecar:
+    image: ${SIDECAR_IMAGE_NAME}
+    command: ["sh", "-c", "/start.sh"]
+    deploy:
+      resources:
+        limits:
+          cpus: "1"
+          memory: "4G"
+    volumes:
+      - ${HOST_SIDECAR_DUMP_PATH}:${ENV_SIDECAR_DUMP_PATH}
+    environment:
+      - LOCAL_MODEL_PATH=${LOCAL_MODEL_PATH}
+      - SGLANG_TARGET_URL=${SGLANG_TARGET_URL}
+      - TOOL_PARSER_NAME=${TOOL_PARSER_NAME}
+      - LITE_CONFIG_PATH=${LITE_CONFIG_PATH}
+      - UPSTREAM_TYPE=${UPSTREAM_TYPE}
+      - UPSTREAM_API_KEY=${UPSTREAM_API_KEY}

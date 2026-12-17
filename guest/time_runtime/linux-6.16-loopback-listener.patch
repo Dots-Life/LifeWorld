@@ -1,0 +1,52 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -12,6 +12,7 @@
+ #include <linux/net.h>
+ #include <net/sock.h>
+ #include <net/inet_sock.h>
++#include <linux/inetdevice.h>
+ #include <net/ipv6.h>
+ #include <linux/clockchips.h>
+ #include <linux/init.h>
+@@ -58,6 +59,32 @@
+  if (source & UML_TT_UNKNOWN) atomic_dec(&tt_unknown_waiters);
+  if (source & UML_TT_EXTERNAL) atomic_dec(&tt_external_waiters);
+ }
++/* A UDP receive socket bound to 127/8 has no external producer when
++ * every interface rejects routed loopback traffic. Do not confuse a bound
++ * source address with an external connected peer. Network configuration is
++ * established by init before the unprivileged workload starts.
++ */
++static bool uml_tt_loopback_listener(struct sock *sk)
++{
++ struct net *net = sock_net(sk);
++ struct net_device *dev;
++ bool local = true;
++ if (sk->sk_family != AF_INET || sk->sk_type != SOCK_DGRAM ||
++     inet_sk(sk)->inet_daddr ||
++     !ipv4_is_loopback(inet_sk(sk)->inet_rcv_saddr) ||
++     inet_test_bit(TRANSPARENT, sk))
++  return false;
++ rcu_read_lock();
++ for_each_netdev_rcu(net, dev) {
++  struct in_device *in_dev = __in_dev_get_rcu(dev);
++  if (in_dev && IN_DEV_NET_ROUTE_LOCALNET(in_dev, net)) {
++   local = false;
++   break;
++  }
++ }
++ rcu_read_unlock();
++ return local;
++}
+ unsigned int uml_tt_socket_source(struct file *file)
+ {
+  struct socket *socket;
+@@ -74,6 +101,8 @@
+   return UML_TT_CONTROLLED;
+  /* Loopback is entirely guest-owned. Other network paths are real external
+   * sources until a trusted device explicitly provides their ownership. */
++ if (uml_tt_loopback_listener(sk))
++  return UML_TT_CONTROLLED;
+  if (sk->sk_family == AF_INET && ipv4_is_loopback(inet_sk(sk)->inet_daddr))
+   return UML_TT_CONTROLLED;
+  #if IS_ENABLED(CONFIG_IPV6)

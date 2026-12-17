@@ -1,0 +1,155 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -1,1 +1,2 @@
+ #include <linux/um_time_source.h>
++#include <linux/namei.h>
+@@ -233,6 +233,9 @@
+ }
+ EXPORT_SYMBOL_GPL(uml_tt_product_connect_blocked);
+ 
++static bool uml_tt_command_task(struct task_struct *task);
++static bool uml_tt_runtime_dentry_blocked(const struct dentry *dentry);
++
+ static bool uml_tt_path_prefix(const char *path, const char *prefix)
+ {
+  size_t length = strlen(prefix);
+@@ -276,8 +278,12 @@
+- if (!time_travel_external_cpu || !dentry || !uml_tt_shell_cgroup())
++ if (!time_travel_external_cpu || !dentry)
++  return false;
++ if (uml_tt_command_task(current) && uml_tt_runtime_dentry_blocked(dentry))
++  return true;
++ if (!uml_tt_shell_cgroup())
+   return false;
+  resolved = dentry_path_raw(dentry, path, sizeof(path));
+  if (IS_ERR(resolved))
+   return true;
+  if (uml_tt_work_cli() && !strncmp(resolved, "/proc/", 6) &&
+      (uml_tt_path_suffix(resolved, "/environ") ||
+       uml_tt_path_suffix(resolved, "/mem")))
+@@ -300,6 +305,77 @@
+ EXPORT_SYMBOL_GPL(uml_tt_work_path_blocked);
+ 
+ bool time_travel_external_cpu;
++
++/* Only the protected primary harness and root controller may inspect runtime
++ * clients and control processes. Desktop applications and D-Bus children can
++ * originate agent commands without first entering a shell work cgroup. */
++static bool uml_tt_command_task(struct task_struct *task)
++{
++ struct cgroup *group;
++ struct kernfs_node *parent;
++ char name[256], parent_name[256];
++ bool command = true;
++
++ if (uid_eq(task_euid(task), GLOBAL_ROOT_UID))
++  return false;
++ rcu_read_lock();
++ group = task_dfl_cgroup(task);
++ if (group && group->kn) {
++  parent = rcu_dereference(group->kn->__parent);
++  if (parent && kernfs_name(group->kn, name, sizeof(name)) >= 0 &&
++      kernfs_name(parent, parent_name, sizeof(parent_name)) >= 0 &&
++      !strcmp(parent_name, "user-1000.slice"))
++   command = strcmp(name, "session-2.scope") != 0;
++ }
++ rcu_read_unlock();
++ return command;
++}
++
++/* Use a full pathname buffer so long ordinary desktop paths remain usable. */
++static bool uml_tt_runtime_dentry_blocked(const struct dentry *dentry)
++{
++ char *path = __getname();
++ char *resolved;
++ bool blocked;
++
++ if (!path)
++  return true;
++ resolved = dentry_path_raw(dentry, path, PATH_MAX);
++ blocked = IS_ERR(resolved) ||
++   uml_tt_path_prefix(resolved, "/usr/local/lib/desktop-helpers/clients");
++ __putname(path);
++ return blocked;
++}
++
++bool uml_tt_task_visible(struct task_struct *task)
++{
++ struct cgroup *group;
++ struct kernfs_node *parent;
++ char name[256], parent_name[256];
++ bool visible = true;
++
++ if (!time_travel_external_cpu || uid_eq(current_euid(), GLOBAL_ROOT_UID) ||
++     !uml_tt_command_task(current) || task == current)
++  return true;
++
++ rcu_read_lock();
++ if (!uid_eq(task_euid(task), current_euid())) {
++  visible = false;
++  goto out;
++ }
++ group = task_dfl_cgroup(task);
++ if (group && group->kn) {
++  parent = rcu_dereference(group->kn->__parent);
++  if (parent && kernfs_name(group->kn, name, sizeof(name)) >= 0 &&
++      kernfs_name(parent, parent_name, sizeof(parent_name)) >= 0 &&
++      !strcmp(parent_name, "user-1000.slice") && !strcmp(name, "session-2.scope"))
++   visible = false;
++ }
++out:
++ rcu_read_unlock();
++ return visible;
++}
++EXPORT_SYMBOL_GPL(uml_tt_task_visible);
+ static bool time_travel_start_set;
+ static unsigned long long time_travel_start;
+ static unsigned long long time_travel_time;
+--- a/include/linux/um_time_source.h
++++ b/include/linux/um_time_source.h
+@@ -24,6 +24,7 @@
+ bool uml_tt_product_connect_blocked(const struct sockaddr *address);
+ bool uml_tt_work_dentry_blocked(const struct dentry *dentry);
+ bool uml_tt_work_path_blocked(const struct file *file);
++bool uml_tt_task_visible(struct task_struct *task);
+ unsigned int uml_tt_socket_source(struct file *file);
+ static inline unsigned int uml_tt_controlled_file(struct file *file) { return 0; }
+ #define UML_TT_FILE_SOURCE(fn) .time_wait_source = fn,
+@@ -60,6 +61,7 @@
+ static inline bool uml_tt_product_connect_blocked(const struct sockaddr *address) { return false; }
+ static inline bool uml_tt_work_dentry_blocked(const struct dentry *dentry) { return false; }
+ static inline bool uml_tt_work_path_blocked(const struct file *file) { return false; }
++static inline bool uml_tt_task_visible(struct task_struct *task) { return true; }
+ static inline void uml_tt_block(struct task_struct *task) {}
+ static inline void uml_tt_wake(struct task_struct *task) {}
+ static inline void uml_tt_fork(struct task_struct *task) {}
+--- a/fs/proc/base.c
++++ b/fs/proc/base.c
+@@ -101,6 +101,7 @@
+ #include <trace/events/oom.h>
+ #include "internal.h"
+ #include "fd.h"
++#include <linux/um_time_source.h>
+ 
+ #include "../../lib/kstrtox.h"
+ 
+@@ -746,6 +747,9 @@
+ 				 struct task_struct *task,
+ 				 enum proc_hidepid hide_pid_min)
+ {
++	if (!uml_tt_task_visible(task))
++		return false;
++
+ 	/*
+ 	 * If 'hidpid' mount option is set force a ptrace check,
+ 	 * we indicate that we are using a filesystem syscall
+@@ -3527,6 +3531,9 @@
+ 	if (!task)
+ 		goto out;
+ 
++	if (!uml_tt_task_visible(task))
++		goto out_put_task;
++
+ 	/* Limit procfs to only ptraceable tasks */
+ 	if (fs_info->hide_pid == HIDEPID_NOT_PTRACEABLE) {
+ 		if (!has_pid_permissions(fs_info, task, HIDEPID_NO_ACCESS))

@@ -1,0 +1,52 @@
+--- a/drivers/tty/tty_io.c
++++ b/drivers/tty/tty_io.c
+@@ -65,6 +65,7 @@
+  *			 -- Andrew Morton <andrewm@uow.edu.eu> 17Mar01
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/types.h>
+ #include <linux/major.h>
+ #include <linux/errno.h>
+@@ -456,7 +457,25 @@
+ 		tty->ops->show_fdinfo(tty, m);
+ }
+ 
++#ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
++/* PTY input/output is produced by guest tasks. Their runnable state and
++ * external waits already participate in the same kernel scheduling cut.
++ * Physical terminals retain UNKNOWN: their input can originate on the host. */
++static unsigned int uml_tt_tty_source(struct file *file)
++{
++	struct tty_struct *tty;
++
++	if (!file->private_data)
++		return UML_TT_UNKNOWN;
++	tty = file_tty(file);
++	if (tty && tty->driver && tty->driver->type == TTY_DRIVER_TYPE_PTY)
++		return UML_TT_CONTROLLED;
++	return UML_TT_UNKNOWN;
++}
++#endif
++
+ static const struct file_operations tty_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_tty_source)
+ 	.read_iter	= tty_read,
+ 	.write_iter	= tty_write,
+ 	.splice_read	= copy_splice_read,
+@@ -471,6 +490,7 @@
+ };
+ 
+ static const struct file_operations console_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_tty_source)
+ 	.read_iter	= tty_read,
+ 	.write_iter	= redirected_tty_write,
+ 	.splice_read	= copy_splice_read,
+@@ -484,6 +504,7 @@
+ };
+ 
+ static const struct file_operations hung_up_tty_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.read_iter	= hung_up_tty_read,
+ 	.write_iter	= hung_up_tty_write,
+ 	.poll		= hung_up_tty_poll,

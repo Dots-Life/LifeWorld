@@ -1,0 +1,107 @@
+{
+  "schema_id": "lifeworld.runtime-capability-catalog",
+  "provider_roles": [
+    "agent",
+    "controller",
+    "environment"
+  ],
+  "capabilities": [
+    {
+      "id": "computer.cua",
+      "required_provider_roles": [
+        "agent",
+        "environment"
+      ],
+      "description": "The composed runtime provides ordinary computer-use interaction through a realistic desktop surface."
+    },
+    {
+      "id": "computer.shell",
+      "required_provider_roles": [
+        "agent",
+        "environment"
+      ],
+      "description": "The composed runtime provides an ordinary user shell inside the agent computer."
+    },
+    {
+      "id": "time.ordinary_sleep",
+      "required_provider_roles": [
+        "agent",
+        "environment"
+      ],
+      "description": "Ordinary sleep behavior is available and may be wrapped by the environment's time semantics without exposing simulator controls."
+    },
+    {
+      "id": "user.ask.sync",
+      "required_provider_roles": [
+        "agent",
+        "environment"
+      ],
+      "description": "The harness's native user-question tool synchronously contacts the user actor and returns its reply using a stable request identity."
+    },
+    {
+      "id": "user.input.native",
+      "required_provider_roles": [
+        "agent",
+        "environment"
+      ],
+      "description": "User-authored input reaches the active native conversation and is acknowledged only after the harness confirms acceptance of its stable input identity."
+    },
+    {
+      "id": "trajectory.sync",
+      "required_provider_roles": [
+        "agent",
+        "controller",
+        "environment"
+      ],
+      "description": "Canonical agent trajectory records are synchronized to the controller-owned evaluation boundary."
+    },
+    {
+      "id": "model.service.shared",
+      "required_provider_roles": [
+        "agent",
+        "controller",
+        "environment"
+      ],
+      "description": "The agent and World actors use the controller-bound shared model service declared for the run."
+    },
+    {
+      "id": "agent.final_message.explicit",
+      "required_provider_roles": [
+        "agent",
+        "controller",
+        "environment"
+      ],
+      "description": "The agent's terminal final message is delivered exactly once through an explicit controller-owned channel."
+    },
+    {
+      "id": "app.gui",
+      "required_provider_roles": [
+        "agent",
+        "environment"
+      ],
+      "description": "Installed applications are reachable as real graphical products on the agent computer. Mutually exclusive with app.mcp: one trial exposes one product surface, so a graphical trial has no structured shortcut."
+    },
+    {
+      "id": "app.mcp",
+      "required_provider_roles": [
+        "agent",
+        "environment"
+      ],
+      "description": "Installed applications are reachable as user-level product tools over MCP. Mutually exclusive with app.gui: the tools express what a person could do in the product, never engine, verifier, or world-time control."
+    },
+    {
+      "id": "app.client.web_desktop",
+      "required_provider_roles": [
+        "environment"
+      ],
+      "description": "Linux x86_64 GTK 3 / WebKit2 4.1 desktop client with an isolated product session."
+    },
+    {
+      "id": "app.client.native",
+      "required_provider_roles": [
+        "environment"
+      ],
+      "description": "Linux x86_64 Python 3.10 / Tk 8.6 native GUI client with an isolated product session."
+    }
+  ]
+}

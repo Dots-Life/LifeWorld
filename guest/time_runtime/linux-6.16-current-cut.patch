@@ -1,0 +1,45 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -720,6 +720,13 @@
+ 
+ static void __time_travel_update_time(unsigned long long ns, bool idle)
+ {
++	/* We already own execution at this authorized cut. Multiple IRQs and
++	 * the on-stack completion marker can share it; none advances time or
++	 * needs another host RUN. A positive cut still uses the full protocol.
++	 */
++	if (time_travel_external_cpu && !time_travel_ext_waiting &&
++	    ns == time_travel_time)
++		return;
+ 	if (time_travel_mode == TT_MODE_EXTERNAL && time_travel_ext_request(ns))
+ 		time_travel_ext_wait(idle);
+ 	else
+@@ -1221,7 +1227,13 @@
+ static int itimer_next_event(unsigned long delta,
+ 			     struct clock_event_device *evt)
+ {
+-	delta += 1;
++	/* The ext-cpu clocksource is exact nanoseconds. Adding a nanosecond
++	 * would split every hrtimer expiry into an idle wake followed by a
++	 * second CPU alarm just to deliver the IRQ. Keep a positive alarm for
++	 * the special zero-delta transition into oneshot mode.
++	 */
++	if (!time_travel_external_cpu || !delta)
++		delta += 1;
+ 
+ 	if (time_travel_mode != TT_MODE_OFF) {
+ 		time_travel_del_event(&time_travel_timer_event);
+--- a/kernel/futex/core.c
++++ b/kernel/futex/core.c
+@@ -468,6 +468,11 @@
+ 	hrtimer_setup_sleeper_on_stack(timeout,
+ 				       (flags & FLAGS_CLOCKRT) ? CLOCK_REALTIME : CLOCK_MONOTONIC,
+ 				       HRTIMER_MODE_ABS);
++	/* A timed futex is a real userspace deadline (condition variables,
++	 * thread events and language-runtime timers), just like nanosleep.
++	 * It must not be coalesced past another thread's longer sleep.
++	 */
++	timeout->timer.is_tt_sync = true;
+ 	/*
+ 	 * If range_ns is 0, calling hrtimer_set_expires_range_ns() is
+ 	 * effectively the same as calling hrtimer_set_expires().

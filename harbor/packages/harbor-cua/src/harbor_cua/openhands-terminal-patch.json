@@ -1,0 +1,11 @@
+{
+  "upstream_version": "1.49.2",
+  "patch": "openhands-terminal.patch",
+  "patch_sha256": "971c83a25ba03edca4605465c3884cbc0cf92e7b69e3a723a182ece10fc55d36",
+  "files": {
+    "openhands/tools/terminal/terminal/subprocess_terminal.py": {
+      "before": "b113a314bb33f3a89d25615e5fb4cfd9f51f6a6e8096bcb4a4cf58c7f05e22d7",
+      "after": "997f5e3db9fc52b42cabf2474187720edd7b3065057853c4aa3b473aa5ce7773"
+    }
+  }
+}

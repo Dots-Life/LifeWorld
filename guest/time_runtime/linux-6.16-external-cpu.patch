@@ -1,0 +1,140 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -30,6 +30,7 @@
+ enum time_travel_mode time_travel_mode;
+ EXPORT_SYMBOL_GPL(time_travel_mode);
+ 
++static bool time_travel_external_cpu;
+ static bool time_travel_start_set;
+ static unsigned long long time_travel_start;
+ static unsigned long long time_travel_time;
+@@ -196,6 +197,7 @@
+ static u64 time_travel_ext_req(u32 op, u64 time)
+ {
+ 	static int seq;
++	unsigned long flags;
+ 	int mseq = ++seq;
+ 	struct um_timetravel_msg msg = {
+ 		.op = op,
+@@ -219,6 +221,8 @@
+ 	 * The sequence number assignment that happens here lets us
+ 	 * debug such message handling issues more easily.
+ 	 */
++	/* Real CPU alarms must not nest a second request before this ACK. */
++	local_irq_save(flags);
+ 	block_signals_hard();
+ 	os_write_file(time_travel_ext_fd, &msg, sizeof(msg));
+ 
+@@ -240,6 +244,7 @@
+ 		time_travel_set_time(msg.time);
+ done:
+ 	unblock_signals_hard();
++	local_irq_restore(flags);
+ 
+ 	return msg.time;
+ }
+@@ -626,12 +631,12 @@
+ 	 */
+ 	unsigned long long next = S64_MAX;
+ 
+-	if (time_travel_mode == TT_MODE_BASIC)
++	if (time_travel_mode == TT_MODE_BASIC || time_travel_external_cpu)
+ 		os_timer_disable();
+ 
+ 	time_travel_update_time(next, true);
+ 
+-	if (time_travel_mode == TT_MODE_BASIC &&
++	if ((time_travel_mode == TT_MODE_BASIC || time_travel_external_cpu) &&
+ 	    time_travel_timer_event.pending) {
+ 		if (time_travel_timer_event.fn == time_travel_periodic_timer) {
+ 			/*
+@@ -640,7 +645,7 @@
+ 			 */
+ 			os_timer_set_interval(time_travel_timer_interval);
+ 		} else {
+-			os_timer_one_shot(time_travel_timer_event.time - next);
++			os_timer_one_shot(time_travel_timer_event.time - time_travel_time);
+ 		}
+ 	}
+ }
+@@ -770,6 +775,17 @@
+ 	 * This is not the case in inf-cpu mode, since there we
+ 	 * never get any real signals from the OS.
+ 	 */
++	if (time_travel_external_cpu && sig == SIGALRM) {
++		/* Settle every intervening event before the CPU slice deadline.
++		 * The virtual timer callback delivers TIMER_IRQ exactly once.
++		 * A direct clock update would strand earlier device IRQ events. */
++		local_irq_save(flags);
++		os_timer_disable();
++		if (time_travel_timer_event.pending)
++			time_travel_update_time(time_travel_timer_event.time, false);
++		local_irq_restore(flags);
++		return;
++	}
+ 	if (time_travel_mode == TT_MODE_BASIC)
+ 		time_travel_handle_real_alarm();
+ 
+@@ -784,7 +800,7 @@
+ 		time_travel_del_event(&time_travel_timer_event);
+ 
+ 	if (time_travel_mode != TT_MODE_INFCPU &&
+-	    time_travel_mode != TT_MODE_EXTERNAL)
++	    (time_travel_mode != TT_MODE_EXTERNAL || time_travel_external_cpu))
+ 		os_timer_disable();
+ 
+ 	return 0;
+@@ -804,7 +820,7 @@
+ 	}
+ 
+ 	if (time_travel_mode != TT_MODE_INFCPU &&
+-	    time_travel_mode != TT_MODE_EXTERNAL)
++	    (time_travel_mode != TT_MODE_EXTERNAL || time_travel_external_cpu))
+ 		os_timer_set_interval(interval);
+ 
+ 	return 0;
+@@ -824,7 +840,7 @@
+ 	}
+ 
+ 	if (time_travel_mode != TT_MODE_INFCPU &&
+-	    time_travel_mode != TT_MODE_EXTERNAL)
++	    (time_travel_mode != TT_MODE_EXTERNAL || time_travel_external_cpu))
+ 		return os_timer_one_shot(delta);
+ 
+ 	return 0;
+@@ -863,7 +879,7 @@
+ 	 * is not executing. Do not notify there and avoid spurious scheduling.
+ 	 */
+ 	if (time_travel_mode != TT_MODE_INFCPU &&
+-	    time_travel_mode != TT_MODE_EXTERNAL &&
++	    (time_travel_mode != TT_MODE_EXTERNAL || time_travel_external_cpu) &&
+ 	    get_current()->mm)
+ 		os_alarm_process(get_current()->mm->context.id.pid);
+ 
+@@ -964,6 +980,14 @@
+ 		timer_clockevent.name = "time-travel-timer-infcpu";
+ 		timer_clocksource.name = "time-travel-clock";
+ 		return 1;
++	}
++
++	if (strncmp(str, "=ext-cpu:", 9) == 0) {
++		time_travel_external_cpu = true;
++		time_travel_mode = TT_MODE_EXTERNAL;
++		timer_clockevent.name = "time-travel-timer-external-cpu";
++		timer_clocksource.name = "time-travel-clock-external-cpu";
++		return time_travel_connect_external(str + 9);
+ 	}
+ 
+ 	if (strncmp(str, "=ext:", 5) == 0) {
+--- a/arch/um/os-Linux/signal.c
++++ b/arch/um/os-Linux/signal.c
+@@ -126,7 +126,8 @@
+ 		get_regs_from_mc(&regs, mc);
+ 	else
+ 		memset(&regs, 0, sizeof(regs));
+-	timer_handler(SIGALRM, NULL, &regs);
++	/* A NULL context is an internally delivered virtual timer tick. */
++	timer_handler(mc ? SIGALRM : 0, NULL, &regs);
+ }
+ 
+ static void timer_alarm_handler(int sig, struct siginfo *unused_si, mcontext_t *mc)

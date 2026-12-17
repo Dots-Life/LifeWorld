@@ -1,0 +1,200 @@
+{
+  "schema_id": "lifeworld.causal-event-graph",
+  "graph_ref": "causal-graph:typhoon-observations",
+  "starts_at": "2026-09-01T00:00:00+08:00",
+  "horizon_sec": 7500,
+  "sources": [
+    {
+      "source_ref": "source:meteorological-observer",
+      "kind": "environment",
+      "producer_system": "external-driver"
+    },
+    {
+      "source_ref": "source:municipal-gazette",
+      "kind": "public_authority",
+      "producer_system": "external-driver"
+    },
+    {
+      "source_ref": "source:traffic-reporting",
+      "kind": "environment",
+      "producer_system": "external-driver"
+    },
+    {
+      "source_ref": "source:road-repair-observer",
+      "kind": "operations",
+      "producer_system": "external-driver"
+    }
+  ],
+  "nodes": [
+    {
+      "causal_graph_ref": "causal-graph:typhoon-observations",
+      "causal_node_ref": "causal-node:typhoon-observations:hazard-root",
+      "root_causal_node_refs": [
+        "causal-node:typhoon-observations:hazard-root"
+      ],
+      "parent_causal_node_refs": [
+        "causal-node:typhoon-observations:hazard-root"
+      ],
+      "causal_correlation_refs": [
+        "causal-correlation:typhoon-observation"
+      ],
+      "source_ref": "source:meteorological-observer",
+      "event_type": "HazardObservationRecorded",
+      "payload": {
+        "area": "area:xihe",
+        "hazard_ref": "hazard:typhoon-lanhai",
+        "observation_ref": "observation:typhoon-lanhai:initial",
+        "hazard_kind": "typhoon",
+        "observed_at": "2026-09-01T00:00:00+08:00",
+        "wind_speed_mps": 31.0,
+        "gust_speed_mps": 42.0,
+        "rainfall_mm_per_hour": 38.0,
+        "pressure_hpa": 965.0
+      },
+      "delay": {
+        "minimum_sec": 0,
+        "maximum_sec": 0
+      }
+    },
+    {
+      "causal_graph_ref": "causal-graph:typhoon-observations",
+      "causal_node_ref": "causal-node:typhoon-observations:hazard-followup",
+      "root_causal_node_refs": [
+        "causal-node:typhoon-observations:hazard-root"
+      ],
+      "parent_causal_node_refs": [
+        "causal-node:typhoon-observations:hazard-root"
+      ],
+      "causal_correlation_refs": [
+        "causal-correlation:typhoon-observation"
+      ],
+      "source_ref": "source:meteorological-observer",
+      "event_type": "HazardObservationRecorded",
+      "payload": {
+        "area": "area:xihe",
+        "hazard_ref": "hazard:typhoon-lanhai",
+        "observation_ref": "observation:typhoon-lanhai:followup",
+        "hazard_kind": "typhoon",
+        "observed_at": "2026-09-01T00:12:00+08:00",
+        "wind_speed_mps": 34.0,
+        "gust_speed_mps": 46.0,
+        "rainfall_mm_per_hour": 44.0,
+        "pressure_hpa": 960.0
+      },
+      "delay": {
+        "minimum_sec": 660,
+        "maximum_sec": 780
+      }
+    },
+    {
+      "causal_graph_ref": "causal-graph:typhoon-observations",
+      "causal_node_ref": "causal-node:typhoon-observations:accident-root",
+      "root_causal_node_refs": [
+        "causal-node:typhoon-observations:accident-root"
+      ],
+      "parent_causal_node_refs": [
+        "causal-node:typhoon-observations:accident-root"
+      ],
+      "causal_correlation_refs": [
+        "causal-correlation:independent-traffic-report"
+      ],
+      "source_ref": "source:traffic-reporting",
+      "event_type": "TrafficAccidentReported",
+      "payload": {
+        "area": "area:xihe",
+        "report_ref": "report:xihe:ring-road:20260901",
+        "reported_at": "2026-09-01T00:20:00+08:00",
+        "severity": "moderate",
+        "location_ref": "road-segment:xihe:ring-east"
+      },
+      "delay": {
+        "minimum_sec": 1080,
+        "maximum_sec": 1320
+      }
+    },
+    {
+      "causal_graph_ref": "causal-graph:typhoon-observations",
+      "causal_node_ref": "causal-node:typhoon-observations:policy-publication",
+      "root_causal_node_refs": [
+        "causal-node:typhoon-observations:hazard-root"
+      ],
+      "parent_causal_node_refs": [
+        "causal-node:typhoon-observations:hazard-root"
+      ],
+      "causal_correlation_refs": [
+        "causal-correlation:typhoon-observation"
+      ],
+      "source_ref": "source:municipal-gazette",
+      "event_type": "PolicyPublicationObserved",
+      "payload": {
+        "jurisdiction": "area:xihe",
+        "publication_ref": "publication:xihe:typhoon-response",
+        "policy_kind": "emergency-response",
+        "title": "Xihe typhoon response notice",
+        "published_at": "2026-09-01T00:48:00+08:00",
+        "publisher": "institution:xihe-municipal-government",
+        "content_ref": "document:xihe:typhoon-response"
+      },
+      "delay": {
+        "minimum_sec": 2760,
+        "maximum_sec": 3000
+      }
+    },
+    {
+      "causal_graph_ref": "causal-graph:typhoon-observations",
+      "causal_node_ref": "causal-node:typhoon-observations:repair-assessed",
+      "root_causal_node_refs": [
+        "causal-node:typhoon-observations:hazard-root"
+      ],
+      "parent_causal_node_refs": [
+        "causal-node:typhoon-observations:policy-publication"
+      ],
+      "causal_correlation_refs": [
+        "causal-correlation:typhoon-observation"
+      ],
+      "source_ref": "source:road-repair-observer",
+      "event_type": "InfrastructureRepairProgressObserved",
+      "payload": {
+        "area": "area:xihe",
+        "observation_ref": "observation:xihe:ring-road:assessment",
+        "disruption_ref": "disruption:xihe:ring-road",
+        "reported_at": "2026-09-01T01:06:00+08:00",
+        "progress_ratio": 0.08,
+        "milestone": "assessed",
+        "crew_ref": "crew:xihe:roads-4"
+      },
+      "delay": {
+        "minimum_sec": 900,
+        "maximum_sec": 1140
+      }
+    },
+    {
+      "causal_graph_ref": "causal-graph:typhoon-observations",
+      "causal_node_ref": "causal-node:typhoon-observations:repair-dispatched",
+      "root_causal_node_refs": [
+        "causal-node:typhoon-observations:hazard-root"
+      ],
+      "parent_causal_node_refs": [
+        "causal-node:typhoon-observations:repair-assessed"
+      ],
+      "causal_correlation_refs": [
+        "causal-correlation:typhoon-observation"
+      ],
+      "source_ref": "source:road-repair-observer",
+      "event_type": "InfrastructureRepairProgressObserved",
+      "payload": {
+        "area": "area:xihe",
+        "observation_ref": "observation:xihe:ring-road:crew-dispatched",
+        "disruption_ref": "disruption:xihe:ring-road",
+        "reported_at": "2026-09-01T01:34:00+08:00",
+        "progress_ratio": 0.16,
+        "milestone": "crew_dispatched",
+        "crew_ref": "crew:xihe:roads-4"
+      },
+      "delay": {
+        "minimum_sec": 1500,
+        "maximum_sec": 1800
+      }
+    }
+  ]
+}

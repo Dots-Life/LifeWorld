@@ -1,0 +1,13 @@
+--- a/openhands/tools/terminal/terminal/subprocess_terminal.py
++++ b/openhands/tools/terminal/terminal/subprocess_terminal.py
+@@ -479,8 +479,8 @@
+                 need_prompt_nudge = True
+             else:
+                 data = "".join(self.output_buffer)
+-                start_idx = data.rfind(CMD_OUTPUT_PS1_BEGIN)
+-                end_idx = data.rfind(CMD_OUTPUT_PS1_END)
++                start_idx = data.rfind(CMD_OUTPUT_PS1_BEGIN.strip())
++                end_idx = data.rfind(CMD_OUTPUT_PS1_END.strip())
+                 if start_idx != -1 and end_idx != -1 and end_idx >= start_idx:
+                     tail = data[start_idx:]
+                     self.output_buffer.clear()

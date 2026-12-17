@@ -1,0 +1,312 @@
+--- a/include/linux/um_time_source.h
++++ b/include/linux/um_time_source.h
+@@ -10,9 +10,16 @@
+ #define UML_TT_UNKNOWN 1U
+ #define UML_TT_EXTERNAL 2U
+ 
++struct sockaddr;
++struct dentry;
++struct file;
++
+ #ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
+ void uml_tt_block(struct task_struct *task);
+ void uml_tt_wake(struct task_struct *task);
++bool uml_tt_product_connect_blocked(const struct sockaddr *address);
++bool uml_tt_work_dentry_blocked(const struct dentry *dentry);
++bool uml_tt_work_path_blocked(const struct file *file);
+ unsigned int uml_tt_socket_source(struct file *file);
+ static inline unsigned int uml_tt_controlled_file(struct file *file) { return 0; }
+ #define UML_TT_FILE_SOURCE(fn) .time_wait_source = fn,
+@@ -35,6 +42,9 @@
+ #else
+ #define UML_TT_FILE_SOURCE(fn)
+ static inline unsigned int uml_tt_socket_source(struct file *file) { return 0; }
++static inline bool uml_tt_product_connect_blocked(const struct sockaddr *address) { return false; }
++static inline bool uml_tt_work_dentry_blocked(const struct dentry *dentry) { return false; }
++static inline bool uml_tt_work_path_blocked(const struct file *file) { return false; }
+ static inline void uml_tt_block(struct task_struct *task) {}
+ static inline void uml_tt_wake(struct task_struct *task) {}
+ static inline void uml_tt_fork(struct task_struct *task) {}
+@@ -52,4 +62,19 @@
+  schedule();
+  uml_tt_leave(previous);
+ }
++/*
++ * Product websites resolve to distinct public-looking addresses in three fixed
++ * blocks (104.24.0.0/16, 52.84.0.0/16, 151.101.0.0/16). The trusted host netns
++ * DNATs ports 80/443 for these blocks to the gateway; nothing else is routed.
++ */
++static inline bool uml_tt_product_address(__be32 address)
++{
++ u32 host = ntohl(address);
++
++ return host == 0xC0A8FE01U || host == 0xC0A80101U ||
++    (host & 0xFFFF0000U) == 0x68180000U ||
++    (host & 0xFFFF0000U) == 0x34540000U ||
++    (host & 0xFFFF0000U) == 0x97650000U;
++}
++
+ #endif
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -9,6 +9,11 @@
+ 
+ #include <linux/um_time_source.h>
+ #include <linux/atomic.h>
++#include <linux/cgroup.h>
++#include <linux/cred.h>
++#include <linux/dcache.h>
++#include <linux/inet.h>
++#include <linux/kernfs.h>
+ #include <linux/net.h>
+ #include <net/sock.h>
+ #include <net/inet_sock.h>
+@@ -73,6 +78,17 @@
+   * sources until a trusted device explicitly provides their ownership. */
+  if (sk->sk_family == AF_INET && ipv4_is_loopback(inet_sk(sk)->inet_daddr))
+   return UML_TT_CONTROLLED;
++ /*
++  * Product traffic terminates in the run-local gateway. Its listening
++  * sockets are already controlled; classify the connected half of that
++  * same loopback-equivalent path as controlled too. Model and runtime
++  * ingress ports remain external and therefore still block an unsafe jump.
++  */
++ if (sk->sk_family == AF_INET &&
++     uml_tt_product_address(inet_sk(sk)->inet_daddr) &&
++     (inet_sk(sk)->inet_dport == htons(443) ||
++      inet_sk(sk)->inet_dport == htons(80)))
++  return UML_TT_CONTROLLED;
+  #if IS_ENABLED(CONFIG_IPV6)
+  if (sk->sk_family == AF_INET6 && ipv6_addr_loopback(&sk->sk_v6_daddr))
+   return UML_TT_CONTROLLED;
+@@ -81,6 +97,154 @@
+ }
+ EXPORT_SYMBOL_GPL(uml_tt_socket_source);
+ 
++/*
++ * The local WebKit bridge is a desktop-client surface, not a shell
++ * capability. Work processes are placed in user-1000.slice/session-2.scope before
++ * exec, controller setup probes use the trusted parent cgroup, and
++ * persistent scheduled jobs run in user-1000.slice/app-cron.scope. Desktop
++ * applications stay in the same parent cgroup. Reject bridge connects at the
++ * socket boundary so arbitrary child tools cannot drive an installed client.
++ * Public product websites (HTTP/HTTPS on the gateway and product addresses)
++ * are reachable from a shell exactly as from the browser (v3.6 F-1): a user's
++ * terminal reaches the same sites as their browser. The model port remains
++ * available to the primary harness in `work`, but is denied to ordinary tool
++ * children in `work_cli`; this keeps agent-created commands from using the
++ * control plane as a second application API.
++ */
++static bool uml_tt_shell_cgroup(void)
++{
++ struct cgroup *cgroup;
++ struct kernfs_node *kn;
++ struct kernfs_node *parent;
++ char name[256], parent_name[256];
++ int name_error, parent_error;
++
++ if (!current->mm)
++  return false;
++ cgroup = task_dfl_cgroup(current);
++ if (!cgroup || !cgroup->kn)
++  return false;
++ kn = cgroup->kn;
++ parent = rcu_dereference(kn->__parent);
++ name_error = kernfs_name(kn, name, sizeof(name));
++ parent_error = parent ? kernfs_name(parent, parent_name,
++         sizeof(parent_name)) : -ENOENT;
++ if (name_error < 0 || parent_error < 0 ||
++     strcmp(parent_name, "user-1000.slice"))
++  return false;
++ return !strcmp(name, "session-2.scope") ||
++    !strcmp(name, "vte-spawn-1.scope") ||
++    !strcmp(name, "app-cron.scope");
++}
++
++static bool uml_tt_work_cli(void)
++{
++ struct cgroup *cgroup;
++ struct kernfs_node *kn;
++ struct kernfs_node *parent;
++ char name[256], parent_name[256];
++ int name_error, parent_error;
++
++ if (!current->mm)
++  return false;
++ cgroup = task_dfl_cgroup(current);
++ if (!cgroup || !cgroup->kn)
++  return false;
++ kn = cgroup->kn;
++ parent = rcu_dereference(kn->__parent);
++ name_error = kernfs_name(kn, name, sizeof(name));
++ parent_error = parent ? kernfs_name(parent, parent_name,
++         sizeof(parent_name)) : -ENOENT;
++ if (name_error < 0 || parent_error < 0 ||
++     strcmp(parent_name, "user-1000.slice"))
++  return false;
++ return !strcmp(name, "vte-spawn-1.scope");
++}
++
++bool uml_tt_product_connect_blocked(const struct sockaddr *address)
++{
++ const struct sockaddr_in *inet = (const struct sockaddr_in *)address;
++ bool bridge, model;
++
++ if (!time_travel_external_cpu || !address ||
++     address->sa_family != AF_INET)
++  return false;
++ bridge = ntohs(inet->sin_port) >= 19000 &&
++    ntohs(inet->sin_port) < 20000;
++ model = uml_tt_product_address(inet->sin_addr.s_addr) &&
++    inet->sin_port == htons(8000) && uml_tt_work_cli();
++ if ((!bridge && !model) || !uml_tt_shell_cgroup())
++  return false;
++ return true;
++}
++EXPORT_SYMBOL_GPL(uml_tt_product_connect_blocked);
++
++static bool uml_tt_path_prefix(const char *path, const char *prefix)
++{
++ size_t length = strlen(prefix);
++
++ return !strncmp(path, prefix, length) &&
++    (path[length] == '\0' || path[length] == '/');
++}
++
++static bool uml_tt_path_suffix(const char *path, const char *suffix)
++{
++ size_t path_length = strlen(path);
++ size_t suffix_length = strlen(suffix);
++
++ return path_length >= suffix_length &&
++    !strcmp(path + path_length - suffix_length, suffix);
++}
++
++/*
++ * The installed client configuration contains its product session and the
++ * local WebKit bridge nonce. A terminal process must not inspect either the
++ * configuration or the unminified implementation bundle. The product process
++ * remains in the parent cgroup and reaches the same files normally.
++ */
++bool uml_tt_work_dentry_blocked(const struct dentry *dentry)
++{
++ static const char *const private_roots[] = {
++  "/opt/product-clients",
++  "/home/user/.config/product-clients",
++  "/home/user/.local/share/product-clients",
++  "/etc/app-connector",
++  "/home/user/.config/google-chrome",
++  "/home/user/.cache/google-chrome",
++  "/home/user/.config/chromium",
++  "/home/user/.cache/chromium",
++  "/var/lib/chromium",
++ };
++ char path[256];
++ char *resolved;
++ int index;
++
++ if (!time_travel_external_cpu || !dentry || !uml_tt_shell_cgroup())
++  return false;
++ resolved = dentry_path_raw(dentry, path, sizeof(path));
++ if (IS_ERR(resolved))
++  return true;
++ if (uml_tt_work_cli() && !strncmp(resolved, "/proc/", 6) &&
++     (uml_tt_path_suffix(resolved, "/environ") ||
++      uml_tt_path_suffix(resolved, "/mem")))
++  return true;
++ if (!uml_tt_work_cli() &&
++     !uid_eq(current_euid(), GLOBAL_ROOT_UID) &&
++     uml_tt_path_prefix(resolved, "/usr/local/lib/desktop-helpers/shells"))
++  return true;
++ for (index = 0; index < ARRAY_SIZE(private_roots); index++)
++  if (uml_tt_path_prefix(resolved, private_roots[index]))
++   return true;
++ return false;
++}
++EXPORT_SYMBOL_GPL(uml_tt_work_dentry_blocked);
++
++bool uml_tt_work_path_blocked(const struct file *file)
++{
++ return file && uml_tt_work_dentry_blocked(file->f_path.dentry);
++}
++EXPORT_SYMBOL_GPL(uml_tt_work_path_blocked);
++
+ static bool time_travel_external_cpu;
+ static bool time_travel_start_set;
+ static unsigned long long time_travel_start;
+--- a/net/ipv4/af_inet.c
++++ b/net/ipv4/af_inet.c
+@@ -113,6 +113,7 @@
+ #include <net/ip_tunnels.h>
+ #include <net/xfrm.h>
+ #include <net/net_namespace.h>
++#include <linux/um_time_source.h>
+ #include <net/secure_seq.h>
+ #ifdef CONFIG_IP_MROUTE
+ #include <linux/mroute.h>
+@@ -668,6 +669,11 @@
+ 		if (sk->sk_state != TCP_CLOSE)
+ 			goto out;
+ 
++		if (uaddr && uml_tt_product_connect_blocked(uaddr)) {
++			err = -ENETUNREACH;
++			goto out;
++		}
++
+ 		if (BPF_CGROUP_PRE_CONNECT_ENABLED(sk)) {
+ 			err = sk->sk_prot->pre_connect(sk, uaddr, addr_len);
+ 			if (err)
+--- a/fs/open.c
++++ b/fs/open.c
+@@ -11,6 +11,7 @@
+ #include <linux/fdtable.h>
+ #include <linux/fsnotify.h>
+ #include <linux/module.h>
++#include <linux/um_time_source.h>
+ #include <linux/tty.h>
+ #include <linux/namei.h>
+ #include <linux/backing-dev.h>
+@@ -907,6 +908,11 @@
+ 	int error;
+ 
+ 	path_get(&f->f_path);
++	if (uml_tt_work_path_blocked(f)) {
++		error = -EACCES;
++		goto cleanup_file;
++	}
++
+ 	f->f_inode = inode;
+ 	f->f_mapping = inode->i_mapping;
+ 	f->f_wb_err = filemap_sample_wb_err(f->f_mapping);
+--- a/fs/namei.c
++++ b/fs/namei.c
+@@ -18,6 +18,7 @@
+ #include <linux/init.h>
+ #include <linux/export.h>
+ #include <linux/slab.h>
++#include <linux/um_time_source.h>
+ #include <linux/wordpart.h>
+ #include <linux/fs.h>
+ #include <linux/filelock.h>
+@@ -4823,6 +4824,9 @@
+ 	if (!inode)
+ 		return -ENOENT;
+ 
++	if (uml_tt_work_dentry_blocked(old_dentry))
++		return -EACCES;
++
+ 	error = may_create(idmap, dir, new_dentry);
+ 	if (error)
+ 		return error;
+@@ -5032,6 +5036,11 @@
+ 	if (source == target)
+ 		return 0;
+ 
++	if (uml_tt_work_dentry_blocked(old_dentry) ||
++	    ((flags & RENAME_EXCHANGE) &&
++	     uml_tt_work_dentry_blocked(new_dentry)))
++		return -EACCES;
++
+ 	error = may_delete(rd->old_mnt_idmap, old_dir, old_dentry, is_dir);
+ 	if (error)
+ 		return error;

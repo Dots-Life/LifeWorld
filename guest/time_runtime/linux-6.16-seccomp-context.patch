@@ -1,0 +1,37 @@
+Subject: [PATCH] um: report the original user registers in seccomp traps
+
+SECCOMP_RET_TRAP calls syscall_rollback() so the signal handler sees the
+original syscall registers. UML leaves this helper empty, exposing -ENOSYS
+in AX instead of the syscall number. Chromium checks AX against si_syscall
+and aborts its sandboxed processes on every trapped syscall.
+
+Restore AX from the saved syscall number, matching native x86. This also
+preserves the original syscall register in seccomp core dumps.
+
+force_sig_seccomp() additionally uses KSTK_EIP(), which on UML reads the
+kernel switch buffer. Use instruction_pointer(current_pt_regs()), just as
+seccomp_data does, so si_call_addr matches the trapped user instruction.
+UML's kernel stack unwinder continues using its existing switch buffer.
+
+--- a/arch/um/include/asm/syscall-generic.h
++++ b/arch/um/include/asm/syscall-generic.h
+@@ -29,7 +29,7 @@ static inline void syscall_set_nr(struct task_struct *task, struct pt_regs *regs, int nr)
+ static inline void syscall_rollback(struct task_struct *task,
+ 				    struct pt_regs *regs)
+ {
+-	/* do nothing */
++	PT_REGS_SET_SYSCALL_RETURN(regs, PT_REGS_SYSCALL_NR(regs));
+ }
+ 
+ static inline long syscall_get_error(struct task_struct *task,
+--- a/kernel/signal.c
++++ b/kernel/signal.c
+@@ -1815,7 +1815,7 @@ int force_sig_seccomp(int syscall, int reason, bool force_coredump)
+ 	clear_siginfo(&info);
+ 	info.si_signo = SIGSYS;
+ 	info.si_code = SYS_SECCOMP;
+-	info.si_call_addr = (void __user *)KSTK_EIP(current);
++	info.si_call_addr = (void __user *)instruction_pointer(current_pt_regs());
+ 	info.si_errno = reason;
+ 	info.si_arch = syscall_get_arch(current);
+ 	info.si_syscall = syscall;

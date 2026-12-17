@@ -1,0 +1,50 @@
+/* 关键进展: same palette as the Raw data panel (agent green, user blue, thinking light blue, tool light yellow). */
+.progress-format{max-width:1120px;margin:0 auto;
+  --pg-agent:#146b52;--pg-agent-soft:#e6f3ec;--pg-user:#1f5c93;--pg-user-soft:#e8f1fa;
+  --pg-think:#2f6fae;--pg-think-soft:#e7f1fb;--pg-think-line:#c9dcf0;
+  --pg-tool:#8a6418;--pg-tool-soft:#fdf8ea;--pg-tool-line:#ecdcae;
+  --pg-line:var(--lw-border,var(--border));--pg-surface:var(--lw-surface,var(--bg2));
+  --pg-shadow:0 1px 2px rgba(20,26,34,.05),0 6px 18px -12px rgba(20,26,34,.18);
+  --pg-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+html[data-theme=dark] .progress-format{--pg-agent:#7fd3ae;--pg-agent-soft:#173a2f;--pg-user:#8fc0f0;--pg-user-soft:#18304a;
+  --pg-think:#9cc6f2;--pg-think-soft:#172a3d;--pg-think-line:#28445f;--pg-tool:#e7c078;--pg-tool-soft:#2f2718;--pg-tool-line:#5a4a2c;
+  --pg-shadow:0 1px 2px rgba(0,0,0,.35),0 8px 22px -14px rgba(0,0,0,.6)}
+.progress-timeline{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.progress-message{border:1px solid var(--pg-line);border-left:3px solid var(--pg-agent);padding:13px 18px;background:var(--pg-surface);border-radius:8px;box-shadow:var(--pg-shadow)}
+.progress-message.user{border-left-color:var(--pg-user);background:var(--pg-user-soft);border-color:transparent;border-left-color:var(--pg-user)}
+.progress-message.assistant{border-left-color:var(--pg-agent)}
+.progress-message.assistant.final{background:var(--pg-agent-soft);border-color:transparent;border-left-color:var(--pg-agent)}
+.progress-message.native_thought,.progress-message.reasoning{background:var(--pg-think-soft);border-color:var(--pg-think-line);border-left-color:var(--pg-think)}
+.progress-message header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;color:var(--fg2);font-size:11px;margin-bottom:8px}
+.progress-message header strong{font:700 11px/1.4 var(--pg-mono);letter-spacing:.06em;color:var(--pg-agent)}
+.progress-message.user header strong{color:var(--pg-user)}
+.progress-message.native_thought header strong,.progress-message.reasoning header strong{color:var(--pg-think)}
+.progress-message time,.progress-source{font:10.5px var(--pg-mono);color:var(--fg3)}
+.progress-message-text{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.75;color:var(--fg)}
+.progress-message.reasoning .progress-message-text,.progress-message.native_thought .progress-message-text{font-size:13px}
+.progress-message-text.bounded{max-height:165px;overflow:hidden;mask-image:linear-gradient(#000 65%,transparent)}
+.progress-text-toggle{border:0;background:transparent;color:var(--pg-think);padding:2px 0 8px;font:600 11px var(--pg-mono);cursor:pointer}
+.progress-activity{border:1px solid var(--pg-tool-line);border-left:3px solid var(--pg-tool);border-radius:8px;background:var(--pg-tool-soft)}
+.progress-activity.has-error{border-color:var(--lw-danger-border,var(--red));border-left-color:var(--lw-danger,var(--red));background:var(--lw-danger-bg,var(--bg2))}
+.progress-group-toggle{display:flex;align-items:center;gap:12px;flex-wrap:wrap;width:100%;padding:11px 15px;border:0;border-radius:8px;background:transparent;color:var(--fg2);text-align:left;font:inherit;font-size:12px;cursor:pointer}
+.progress-group-toggle:hover{background:rgba(138,100,24,.06)}
+.progress-arrow{width:10px;color:var(--pg-tool)}
+.progress-group-toggle strong{font:700 11px/1.4 var(--pg-mono);letter-spacing:.05em;color:var(--pg-tool)}
+.progress-range{margin-left:auto;color:var(--fg3);font:10.5px var(--pg-mono)}
+.progress-group-state{color:var(--fg2);font-size:11px}.progress-error{color:var(--lw-danger,var(--red));font-weight:600}
+.progress-current{font-size:12px;color:var(--fg2);margin:0;padding:0 16px 11px 37px;overflow-wrap:anywhere}
+.progress-group-body{padding:0 16px 14px 36px}
+.progress-tool{border-top:1px dashed var(--pg-tool-line);padding:11px 0 7px}
+.progress-tool header{display:flex;gap:14px;justify-content:space-between;font-size:12px}
+.progress-tool header strong{font-family:var(--pg-mono);overflow-wrap:anywhere}
+.progress-tool-state{font-size:10.5px;white-space:nowrap;color:var(--fg2)}
+.progress-tool.error .progress-tool-state{color:var(--lw-danger,var(--red))}.progress-tool.pending .progress-tool-state{color:var(--orange)}
+.progress-tool>p{font-size:13px;color:var(--fg2);white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0 3px}.progress-tool>small{font-size:10.5px;color:var(--fg3)}
+.progress-tool footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:9px}.progress-tool footer time{font:10.5px var(--pg-mono);color:var(--fg3)}.progress-tool footer .theme-toggle{font-size:10.5px;margin-left:auto}
+.progress-identity{margin:7px 0 0;color:var(--fg3);font-size:10px}.progress-identity summary{cursor:pointer}.progress-identity code,.progress-identity p{overflow-wrap:anywhere}
+.progress-warning{font-size:12px;color:var(--lw-warning,var(--orange));padding:9px 12px;background:var(--lw-warning-bg,var(--bg3));border:1px solid var(--lw-warning-border,var(--border));border-radius:6px;margin:10px 0;overflow-wrap:anywhere}
+.progress-ended{color:var(--fg2);font-size:12px;margin:22px 0;text-align:center}
+.progress-group-toggle:focus-visible,.progress-text-toggle:focus-visible{outline:2px solid var(--pg-think);outline-offset:3px}
+@media(max-width:760px){.progress-message{padding:12px}.progress-group-toggle{gap:8px}.progress-group-state{width:100%;padding-left:18px}.progress-group-body{padding-left:20px}.progress-message-text{font-size:13px}}
+.progress-native-note{margin:9px 0;color:var(--fg2);font-size:11px}.progress-native-note summary{cursor:pointer;color:var(--pg-think)}.progress-native-note p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;padding:10px;background:var(--pg-think-soft);border:1px solid var(--pg-think-line);border-radius:6px;line-height:1.7}
+.progress-error-excerpt{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 4px;padding:10px;border-radius:6px;background:var(--pg-surface);border:1px solid var(--lw-danger-border,var(--border));color:var(--lw-danger,var(--red));font:11px/1.6 var(--pg-mono);max-height:180px;overflow:auto}

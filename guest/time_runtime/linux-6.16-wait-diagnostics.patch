@@ -1,0 +1,621 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -8,6 +8,10 @@
+  */
+ 
+ #include <linux/um_time_source.h>
++#include <linux/stacktrace.h>
++#include <linux/sched/signal.h>
++#include <linux/filelock.h>
++#include "ttdiag_policy.h"
+ #include <linux/atomic.h>
+ #include <linux/cgroup.h>
+ #include <linux/cred.h>
+@@ -47,9 +51,15 @@
+ /* Source counters change only at actual scheduler block/wake boundaries. */
+ static atomic_t tt_unknown_waiters = ATOMIC_INIT(0);
+ static atomic_t tt_external_waiters = ATOMIC_INIT(0);
++static bool ttdiag_enabled;
++static void ttdiag_transition(const char *event, struct task_struct *task,
++                             unsigned int source, int ub, int eb);
++
+ void uml_tt_block(struct task_struct *task)
+ {
+  unsigned int source;
++ int ub = 0, eb = 0;
++ if (ttdiag_enabled) { ub = atomic_read(&tt_unknown_waiters); eb = atomic_read(&tt_external_waiters); }
+  if (!task->mm || READ_ONCE(task->__state) == TASK_DEAD)
+   return;
+  WARN_ON_ONCE(task->tt_blocked_source);
+@@ -57,13 +67,19 @@
+  task->tt_blocked_source = source;
+  if (source & UML_TT_UNKNOWN) atomic_inc(&tt_unknown_waiters);
+  if (source & UML_TT_EXTERNAL) atomic_inc(&tt_external_waiters);
++ if (ttdiag_enabled && (source & (UML_TT_UNKNOWN | UML_TT_EXTERNAL)))
++  ttdiag_transition("block", task, source, ub, eb);
+ }
+ void uml_tt_wake(struct task_struct *task)
+ {
+  unsigned int source = task->tt_blocked_source;
++ int ub = 0, eb = 0;
++ if (ttdiag_enabled) { ub = atomic_read(&tt_unknown_waiters); eb = atomic_read(&tt_external_waiters); }
+  task->tt_blocked_source = 0;
+  if (source & UML_TT_UNKNOWN) atomic_dec(&tt_unknown_waiters);
+  if (source & UML_TT_EXTERNAL) atomic_dec(&tt_external_waiters);
++ if (ttdiag_enabled && (source & (UML_TT_UNKNOWN | UML_TT_EXTERNAL)))
++  ttdiag_transition("wake", task, source, ub, eb);
+ }
+ /* A UDP receive socket bound to 127/8 has no external producer when
+  * every interface rejects routed loopback traffic. Do not confuse a bound
+@@ -285,6 +301,302 @@
+ static bool time_travel_start_set;
+ static unsigned long long time_travel_start;
+ static unsigned long long time_travel_time;
++
++/* Host-only bounded-rate telemetry. No lifetime quota and no clock events.
++ * Each 60s host-time window renews independently of the snapshot stream.
++ * Snapshot selection covers UNKNOWN and EXTERNAL owners fairly under churn.
++ */
++static struct ttdiag_policy ttdiag_policy;
++static u64 ttdiag_records, ttdiag_write_failures, ttdiag_lost_bytes, ttdiag_reentrant;
++static bool ttdiag_emitting, ttdiag_stacking;
++
++static void ttdiag_emit(const char *format, ...)
++{
++	static char line[TTDIAG_RECORD_BYTES];
++	unsigned long flags;
++	va_list args;
++	int length, written, offset = 0, attempts = 0;
++
++	if (!ttdiag_enabled)
++		return;
++	local_irq_save(flags);
++	if (ttdiag_emitting) {
++		ttdiag_reentrant++;
++		goto out;
++	}
++	ttdiag_emitting = true;
++	length = scnprintf(line, sizeof(line),
++		"LWTTDIAG seq=%llu host_ns=%llu world_ns=%llu ",
++		++ttdiag_records, os_nsecs(), time_travel_time);
++	va_start(args, format);
++	length += vscnprintf(line + length, sizeof(line) - length, format, args);
++	va_end(args);
++	if (length >= sizeof(line) - 1)
++		length = sizeof(line) - 2;
++	line[length++] = '\n';
++	/* Bounded retry, never make diagnostic failure an admission decision. */
++	while (offset < length && attempts++ < 3) {
++		written = os_write_file(2, line + offset, length - offset);
++		if (written == -EINTR)
++			continue;
++		if (written <= 0)
++			break;
++		offset += written;
++	}
++	if (offset != length) {
++		ttdiag_write_failures++;
++		ttdiag_lost_bytes += length - offset;
++	}
++	ttdiag_emitting = false;
++out:
++	local_irq_restore(flags);
++}
++
++static void ttdiag_window(u64 now)
++{
++	unsigned long flags;
++	local_irq_save(flags);
++	if (!ttdiag_window_due(&ttdiag_policy, now))
++		goto out;
++	if (ttdiag_policy.window_started)
++		ttdiag_emit("event=window window_start_ns=%llu window_end_ns=%llu transitions=%u details=%u block_stacks=%u suppressed_transitions=%llu suppressed_details=%llu suppressed_block_stacks=%llu write_failures=%llu lost_bytes=%llu reentrant_suppressed=%llu renewed=1",
++			ttdiag_policy.window_ns, now,
++			ttdiag_policy.emitted[TTDIAG_TRANSITION],
++			ttdiag_policy.emitted[TTDIAG_DETAIL],
++			ttdiag_policy.emitted[TTDIAG_BLOCK_STACK],
++			ttdiag_policy.suppressed[TTDIAG_TRANSITION],
++			ttdiag_policy.suppressed[TTDIAG_DETAIL],
++			ttdiag_policy.suppressed[TTDIAG_BLOCK_STACK],
++			ttdiag_write_failures, ttdiag_lost_bytes, ttdiag_reentrant);
++	ttdiag_window_reset(&ttdiag_policy, now);
++out:
++	local_irq_restore(flags);
++}
++
++static int __init ttdiag_setup(char *value)
++{
++	ttdiag_enabled = value && !strcmp(value, "1");
++	if (ttdiag_enabled) {
++		ttdiag_window(os_nsecs());
++		ttdiag_emit("event=enabled lifetime_cap=none window_ns=%llu transition_budget=%u detail_budget=%u block_stack_budget=%u active_snapshot_ns=%llu quiet_snapshot_ns=%llu owner_budget=%u selection=least_recently_observed stack_frames=%u record_bytes=%u sink=host_stderr",
++			TTDIAG_WINDOW_NS, TTDIAG_TRANSITIONS, TTDIAG_DETAILS,
++			TTDIAG_BLOCK_STACKS, TTDIAG_ACTIVE_NS, TTDIAG_QUIET_NS,
++			TTDIAG_OWNERS, TTDIAG_FRAMES, TTDIAG_RECORD_BYTES);
++	}
++	return 1;
++}
++__setup("ttdiag=", ttdiag_setup);
++
++/* Task names are untrusted bytes. Keep readable ASCII plus exact hex, so a
++ * guest cannot inject lines/quotes into controller diagnostics using comm. */
++static char *ttdiag_comm(char *out, const char *in)
++{
++	unsigned int i;
++	for (i = 0; i < TASK_COMM_LEN - 1; i++) {
++		unsigned char c = READ_ONCE(in[i]);
++		if (!c)
++			break;
++		out[i] = c >= 32 && c <= 126 && c != '"' && c != '\\' ? c : '?';
++	}
++	out[i] = 0;
++	return out;
++}
++
++static void ttdiag_task(const char *event, struct task_struct *task,
++		       unsigned int source, int ub, int eb)
++{
++	u64 now = os_nsecs();
++	char comm[TASK_COMM_LEN], current_comm[TASK_COMM_LEN];
++	ttdiag_emit("event=%s pid=%d tgid=%d start_ns=%llu comm=\"%s\" comm_hex=%*phN state=%u syscall=%ld wait_source=%u blocked_source=%u transition_source=%u unknown_before=%d unknown_after=%d external_before=%d external_after=%d current_pid=%d current_tgid=%d current_comm=\"%s\" current_comm_hex=%*phN pending=%lx shared_pending=%lx blocked_mask=%lx blocked_since_host_ns=%llu blocked_host_age_ns=%llu signal_wait_kind=%u signal_wait_mask=%lx lock_kind=%u lock_device=%u lock_inode=%llu lock_blocker=%lx",
++		event, task->pid, task->tgid, task->start_time, ttdiag_comm(comm, task->comm),
++		TASK_COMM_LEN, task->comm, READ_ONCE(task->__state), PT_REGS_SYSCALL_NR(&task->thread.regs),
++		task->tt_wait_source, task->tt_blocked_source, source, ub,
++		atomic_read(&tt_unknown_waiters), eb, atomic_read(&tt_external_waiters),
++		current->pid, current->tgid, ttdiag_comm(current_comm, current->comm),
++		TASK_COMM_LEN, current->comm, task->pending.signal.sig[0],
++		task->signal ? task->signal->shared_pending.signal.sig[0] : 0UL,
++		task->blocked.sig[0], task->tt_diag_blocked_since,
++		task->tt_diag_blocked_since ? now - task->tt_diag_blocked_since : 0,
++		task->tt_diag_signal_wait, task->tt_diag_signal_mask,
++		task->tt_diag_lock_kind, task->tt_diag_lock_device,
++		task->tt_diag_lock_inode, task->tt_diag_lock_blocker);
++}
++
++static void ttdiag_stack(const char *reason, struct task_struct *task)
++{
++	static char addresses[TTDIAG_FRAMES * 17 + 1], symbols[768];
++	unsigned long entries[TTDIAG_FRAMES], flags;
++	unsigned int i, count, at = 0, named = 0;
++	bool truncated = false;
++	int size;
++
++	local_irq_save(flags);
++	if (ttdiag_stacking) {
++		ttdiag_reentrant++;
++		goto out;
++	}
++	ttdiag_stacking = true;
++	count = stack_trace_save_tsk(task, entries, ARRAY_SIZE(entries), 0);
++	addresses[0] = symbols[0] = 0;
++	for (i = 0; i < count; i++) {
++		at += scnprintf(addresses + at, sizeof(addresses) - at,
++				"%s%lx", i ? "," : "", entries[i]);
++		if (!truncated) {
++			size = snprintf(symbols + named, sizeof(symbols) - named,
++					"%s%pS", i ? "|" : "", (void *)entries[i]);
++			if (size >= sizeof(symbols) - named)
++				truncated = true;
++			else
++				named += size;
++		}
++	}
++	ttdiag_emit("event=stack reason=%s pid=%d tgid=%d start_ns=%llu frame_count=%u depth_limit=%u addresses=%s symbols_truncated=%u symbols=\"%s\"",
++		 reason, task->pid, task->tgid, task->start_time, count,
++		 TTDIAG_FRAMES, addresses, truncated, symbols);
++	ttdiag_stacking = false;
++out:
++	local_irq_restore(flags);
++}
++
++static void ttdiag_transition(const char *event, struct task_struct *task,
++			     unsigned int source, int ub, int eb)
++{
++	u64 now;
++	unsigned long flags;
++	local_irq_save(flags);
++	now = os_nsecs();
++	ttdiag_window(now);
++	if (!strcmp(event, "block")) {
++		task->tt_diag_blocked_since = now;
++		task->tt_diag_observed_at = now;
++	}
++	if (ttdiag_take(&ttdiag_policy, TTDIAG_TRANSITION)) {
++		ttdiag_task(event, task, source, ub, eb);
++		if (!strcmp(event, "block") &&
++		    ttdiag_take(&ttdiag_policy, TTDIAG_BLOCK_STACK))
++			ttdiag_stack(event, task);
++	}
++	if (!strcmp(event, "wake")) {
++		task->tt_diag_blocked_since = 0;
++		task->tt_diag_observed_at = 0;
++	}
++	local_irq_restore(flags);
++}
++
++static void ttdiag_snapshot(void)
++{
++	struct ttdiag_candidate selected[TTDIAG_OWNERS];
++	struct task_struct *group, *task;
++	u64 now, oldest = 0;
++	unsigned long flags;
++	unsigned int total = 0, count = 0, i;
++	int ub, eb;
++
++	if (!ttdiag_enabled)
++		return;
++	local_irq_save(flags);
++	now = os_nsecs();
++	ttdiag_window(now);
++	ub = atomic_read(&tt_unknown_waiters);
++	eb = atomic_read(&tt_external_waiters);
++	if (!ttdiag_snapshot_due(&ttdiag_policy, now, ub || eb))
++		goto out;
++	ttdiag_emit("event=snapshot unknown=%d external=%d owner_budget=%u selection=least_recently_observed write_failures=%llu lost_bytes=%llu reentrant_suppressed=%llu",
++		ub, eb, TTDIAG_OWNERS, ttdiag_write_failures,
++		ttdiag_lost_bytes, ttdiag_reentrant);
++	rcu_read_lock();
++	for_each_process_thread(group, task) {
++		if (!(READ_ONCE(task->tt_blocked_source) & (UML_TT_UNKNOWN | UML_TT_EXTERNAL)))
++			continue;
++		total++;
++		if (!oldest || task->tt_diag_blocked_since < oldest)
++			oldest = task->tt_diag_blocked_since;
++		ttdiag_offer(selected, &count, (struct ttdiag_candidate) {
++			.observed_ns = task->tt_diag_observed_at,
++			.pid = task->pid, .task = task });
++	}
++	for (i = 0; i < count; i++) {
++		task = selected[i].task;
++		ttdiag_task("held", task, task->tt_blocked_source, ub, eb);
++		ttdiag_stack("held", task);
++		task->tt_diag_observed_at = now;
++	}
++	rcu_read_unlock();
++	ttdiag_emit("event=snapshot_end owners_total=%u owners_emitted=%u owners_omitted=%u complete=%u owner_budget=%u oldest_wait_host_ns=%llu oldest_wait_age_ns=%llu unknown_after=%d external_after=%d",
++		total, count, total - count, total == count, TTDIAG_OWNERS,
++		oldest, oldest ? now - oldest : 0,
++		atomic_read(&tt_unknown_waiters), atomic_read(&tt_external_waiters));
++out:
++	local_irq_restore(flags);
++}
++
++void uml_tt_diag_signal(const char *event, struct task_struct *task,
++		       int sig, unsigned long mask, long long detail)
++{
++	unsigned long flags;
++	char comm[TASK_COMM_LEN], current_comm[TASK_COMM_LEN];
++	if (!ttdiag_enabled)
++		return;
++	local_irq_save(flags);
++	if (!strcmp(event, "pause_enter") || !strcmp(event, "sigsuspend_enter") ||
++	    !strcmp(event, "signal_wait_enter")) {
++		task->tt_diag_signal_wait = !strcmp(event, "pause_enter") ? 1 :
++			!strcmp(event, "sigsuspend_enter") ? 2 : 3;
++		task->tt_diag_signal_mask = mask;
++	}
++	ttdiag_window(os_nsecs());
++	if (ttdiag_take(&ttdiag_policy, TTDIAG_DETAIL))
++		ttdiag_emit("event=%s pid=%d tgid=%d start_ns=%llu comm=\"%s\" comm_hex=%*phN signal=%d mask=%lx detail=%lld current_pid=%d current_tgid=%d current_comm=\"%s\" current_comm_hex=%*phN wait_source=%u blocked_source=%u pending=%lx shared_pending=%lx blocked_mask=%lx signal_wait_kind=%u signal_wait_mask=%lx",
++			event, task->pid, task->tgid, task->start_time, ttdiag_comm(comm, task->comm),
++			TASK_COMM_LEN, task->comm,
++			sig, mask, detail, current->pid, current->tgid,
++			ttdiag_comm(current_comm, current->comm), TASK_COMM_LEN, current->comm,
++			task->tt_wait_source, task->tt_blocked_source,
++			task->pending.signal.sig[0],
++			task->signal ? task->signal->shared_pending.signal.sig[0] : 0UL,
++			task->blocked.sig[0], task->tt_diag_signal_wait, task->tt_diag_signal_mask);
++	if (!strcmp(event, "pause_exit") || !strcmp(event, "sigsuspend_exit") ||
++	    !strcmp(event, "signal_wait_exit")) {
++		task->tt_diag_signal_wait = 0;
++		task->tt_diag_signal_mask = 0;
++	}
++	local_irq_restore(flags);
++}
++
++void uml_tt_diag_lock(const char *event, struct inode *inode, struct file_lock *lock)
++{
++	unsigned long flags;
++	char comm[TASK_COMM_LEN];
++	if (!ttdiag_enabled)
++		return;
++	local_irq_save(flags);
++	current->tt_diag_lock_kind = !strcmp(event, "flock_wait") ? 1 : 2;
++	current->tt_diag_lock_device = inode->i_sb->s_dev;
++	current->tt_diag_lock_inode = inode->i_ino;
++	current->tt_diag_lock_blocker = (unsigned long)READ_ONCE(lock->c.flc_blocker);
++	ttdiag_window(os_nsecs());
++	if (ttdiag_take(&ttdiag_policy, TTDIAG_DETAIL))
++		ttdiag_emit("event=%s pid=%d tgid=%d start_ns=%llu comm=\"%s\" comm_hex=%*phN device=%u inode=%lu lock=%px blocker=%px lock_pid=%d flags=%x type=%u range_start=%lld range_end=%lld",
++			event, current->pid, current->tgid, current->start_time,
++			ttdiag_comm(comm, current->comm), TASK_COMM_LEN, current->comm, inode->i_sb->s_dev, inode->i_ino, lock,
++			READ_ONCE(lock->c.flc_blocker), lock->c.flc_pid,
++			lock->c.flc_flags, lock->c.flc_type, lock->fl_start, lock->fl_end);
++	local_irq_restore(flags);
++}
++
++void uml_tt_diag_lock_end(void)
++{
++	unsigned long flags;
++	if (!ttdiag_enabled)
++		return;
++	local_irq_save(flags);
++	current->tt_diag_lock_kind = 0;
++	current->tt_diag_lock_device = 0;
++	current->tt_diag_lock_inode = 0;
++	current->tt_diag_lock_blocker = 0;
++	local_irq_restore(flags);
++}
++
+ static unsigned long long time_travel_shm_offset;
+ static LIST_HEAD(time_travel_events);
+ static LIST_HEAD(time_travel_irqs);
+@@ -686,6 +998,8 @@
+ 	time_travel_ext_waiting++;
+ 	time_travel_ext_idle = idle;
+ 
++	if (idle)
++		ttdiag_snapshot();
+ 	time_travel_ext_req(UM_TIMETRAVEL_WAIT,
+ 		(idle ? 1 : 0) |
+ 		(atomic_read(&tt_external_waiters) ? 2 : 0) |
+--- a/include/linux/um_time_source.h
++++ b/include/linux/um_time_source.h
+@@ -10,11 +10,15 @@
+ #define UML_TT_UNKNOWN 1U
+ #define UML_TT_EXTERNAL 2U
+ 
++struct file_lock;
+ struct sockaddr;
+ struct dentry;
+ struct file;
+ 
+ #ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
++void uml_tt_diag_signal(const char *event, struct task_struct *task, int sig, unsigned long mask, long long detail);
++void uml_tt_diag_lock(const char *event, struct inode *inode, struct file_lock *lock);
++void uml_tt_diag_lock_end(void);
+ void uml_tt_block(struct task_struct *task);
+ void uml_tt_wake(struct task_struct *task);
+ bool uml_tt_product_connect_blocked(const struct sockaddr *address);
+@@ -38,8 +42,19 @@
+ {
+  task->tt_wait_source = UML_TT_UNKNOWN;
+  task->tt_blocked_source = 0;
++ task->tt_diag_blocked_since = 0;
++ task->tt_diag_observed_at = 0;
++ task->tt_diag_signal_wait = 0;
++ task->tt_diag_signal_mask = 0;
++ task->tt_diag_lock_kind = 0;
++ task->tt_diag_lock_device = 0;
++ task->tt_diag_lock_inode = 0;
++ task->tt_diag_lock_blocker = 0;
+ }
+ #else
++static inline void uml_tt_diag_signal(const char *event, struct task_struct *task, int sig, unsigned long mask, long long detail) {}
++static inline void uml_tt_diag_lock(const char *event, struct inode *inode, struct file_lock *lock) {}
++static inline void uml_tt_diag_lock_end(void) {}
+ #define UML_TT_FILE_SOURCE(fn)
+ static inline unsigned int uml_tt_socket_source(struct file *file) { return 0; }
+ static inline bool uml_tt_product_connect_blocked(const struct sockaddr *address) { return false; }
+--- a/kernel/signal.c
++++ b/kernel/signal.c
+@@ -12,6 +12,7 @@
+  */
+ 
+ #include <linux/slab.h>
++#include <linux/um_time_source.h>
+ #include <linux/export.h>
+ #include <linux/init.h>
+ #include <linux/sched/mm.h>
+@@ -1153,6 +1154,7 @@
+ 	complete_signal(sig, t, type);
+ ret:
+ 	trace_signal_generate(sig, info, t, type != PIDTYPE_PID, result);
++	uml_tt_diag_signal("signal_generate", t, sig, 0, result);
+ 	return ret;
+ }
+ 
+@@ -3057,6 +3059,7 @@
+ static void signal_delivered(struct ksignal *ksig, int stepping)
+ {
+ 	sigset_t blocked;
++	uml_tt_diag_signal("signal_handler_delivered", current, ksig->sig, 0, 0);
+ 
+ 	/* A signal was successfully delivered, and the
+ 	   saved sigmask was stored on the signal frame,
+@@ -3778,6 +3781,7 @@
+ 		recalc_sigpending();
+ 		spin_unlock_irq(&tsk->sighand->siglock);
+ 
++		uml_tt_diag_signal("signal_wait_enter", tsk, 0, which->sig[0], timeout);
+ 		__set_current_state(TASK_INTERRUPTIBLE|TASK_FREEZABLE);
+ 		ret = schedule_hrtimeout_range(to, tsk->timer_slack_ns,
+ 					       HRTIMER_MODE_REL);
+@@ -3788,6 +3792,7 @@
+ 	}
+ 	spin_unlock_irq(&tsk->sighand->siglock);
+ 
++	uml_tt_diag_signal("signal_wait_exit", tsk, sig, which->sig[0], sig ? sig : (ret ? -EINTR : -EAGAIN));
+ 	if (sig)
+ 		return sig;
+ 	return ret ? -EINTR : -EAGAIN;
+@@ -4817,10 +4822,12 @@
+ 
+ SYSCALL_DEFINE0(pause)
+ {
++	uml_tt_diag_signal("pause_enter", current, 0, current->blocked.sig[0], 0);
+ 	while (!signal_pending(current)) {
+ 		__set_current_state(TASK_INTERRUPTIBLE);
+ 		schedule();
+ 	}
++	uml_tt_diag_signal("pause_exit", current, 0, current->blocked.sig[0], -ERESTARTNOHAND);
+ 	return -ERESTARTNOHAND;
+ }
+ 
+@@ -4828,6 +4835,7 @@
+ 
+ static int sigsuspend(sigset_t *set)
+ {
++	uml_tt_diag_signal("sigsuspend_enter", current, 0, set->sig[0], 0);
+ 	current->saved_sigmask = current->blocked;
+ 	set_current_blocked(set);
+ 
+@@ -4836,6 +4844,7 @@
+ 		schedule();
+ 	}
+ 	set_restore_sigmask();
++	uml_tt_diag_signal("sigsuspend_exit", current, 0, set->sig[0], -ERESTARTNOHAND);
+ 	return -ERESTARTNOHAND;
+ }
+ 
+--- a/fs/locks.c
++++ b/fs/locks.c
+@@ -48,6 +48,7 @@
+  * children.
+  *
+  */
++#include <linux/um_time_source.h>
+ #include <linux/capability.h>
+ #include <linux/file.h>
+ #include <linux/fdtable.h>
+@@ -1418,8 +1419,10 @@
+ 		error = posix_lock_inode(inode, fl, NULL);
+ 		if (error != FILE_LOCK_DEFERRED)
+ 			break;
++		uml_tt_diag_lock("posix_lock_wait", inode, fl);
+ 		error = wait_event_interruptible(fl->c.flc_wait,
+ 						 list_empty(&fl->c.flc_blocked_member));
++		uml_tt_diag_lock_end();
+ 		if (error)
+ 			break;
+ 	}
+@@ -2084,8 +2087,10 @@
+ 		error = flock_lock_inode(inode, fl);
+ 		if (error != FILE_LOCK_DEFERRED)
+ 			break;
++		uml_tt_diag_lock("flock_wait", inode, fl);
+ 		error = wait_event_interruptible(fl->c.flc_wait,
+ 						 list_empty(&fl->c.flc_blocked_member));
++		uml_tt_diag_lock_end();
+ 		if (error)
+ 			break;
+ 	}
+--- a/include/linux/sched.h
++++ b/include/linux/sched.h
+@@ -821,6 +821,13 @@
+ #ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
+ 	unsigned int tt_wait_source;
+ 	unsigned int tt_blocked_source;
++	/* Host-only diagnostic observations, never used for admission. */
++	u64 tt_diag_blocked_since, tt_diag_observed_at;
++	unsigned int tt_diag_signal_wait;
++	unsigned long tt_diag_signal_mask;
++	unsigned int tt_diag_lock_kind, tt_diag_lock_device;
++	u64 tt_diag_lock_inode;
++	unsigned long tt_diag_lock_blocker;
+ #endif
+ 
+ 	/* saved state for "spinlock sleepers" */
+--- /dev/null
++++ b/arch/um/kernel/ttdiag_policy.h
+@@ -0,0 +1,100 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++#ifndef _UML_TTDIAG_POLICY_H
++#define _UML_TTDIAG_POLICY_H
++
++#include <linux/types.h>
++
++#define TTDIAG_WINDOW_NS 60000000000ULL
++#define TTDIAG_ACTIVE_NS 10000000000ULL
++#define TTDIAG_QUIET_NS 60000000000ULL
++#define TTDIAG_TRANSITIONS 32U
++#define TTDIAG_DETAILS 32U
++#define TTDIAG_BLOCK_STACKS 8U
++#define TTDIAG_OWNERS 8U
++#define TTDIAG_FRAMES 20U
++#define TTDIAG_RECORD_BYTES 1536U
++
++enum ttdiag_budget { TTDIAG_TRANSITION, TTDIAG_DETAIL, TTDIAG_BLOCK_STACK, TTDIAG_BUDGETS };
++struct ttdiag_policy {
++	u64 window_ns, snapshot_ns;
++	u64 suppressed[TTDIAG_BUDGETS];
++	unsigned int emitted[TTDIAG_BUDGETS];
++	bool window_started, snapshot_started;
++	int snapshot_unknown;
++};
++
++static bool ttdiag_window_due(const struct ttdiag_policy *p, u64 now)
++{
++	return !p->window_started || now - p->window_ns >= TTDIAG_WINDOW_NS;
++}
++
++static void ttdiag_window_reset(struct ttdiag_policy *p, u64 now)
++{
++	unsigned int i;
++	p->window_started = true;
++	p->window_ns = now;
++	for (i = 0; i < TTDIAG_BUDGETS; i++) {
++		p->emitted[i] = 0;
++		p->suppressed[i] = 0;
++	}
++}
++
++static bool ttdiag_take(struct ttdiag_policy *p, enum ttdiag_budget kind)
++{
++	static const unsigned int limits[TTDIAG_BUDGETS] = {
++		TTDIAG_TRANSITIONS, TTDIAG_DETAILS, TTDIAG_BLOCK_STACKS
++	};
++	if (p->emitted[kind] < limits[kind]) {
++		p->emitted[kind]++;
++		return true;
++	}
++	p->suppressed[kind]++;
++	return false;
++}
++
++static bool ttdiag_snapshot_due(struct ttdiag_policy *p, u64 now, int unknown)
++{
++	u64 interval = unknown || p->snapshot_unknown ? TTDIAG_ACTIVE_NS : TTDIAG_QUIET_NS;
++	if (p->snapshot_started && now - p->snapshot_ns < interval)
++		return false;
++	p->snapshot_started = true;
++	p->snapshot_ns = now;
++	p->snapshot_unknown = unknown;
++	return true;
++}
++
++struct task_struct;
++struct ttdiag_candidate {
++	u64 observed_ns;
++	unsigned int pid;
++	struct task_struct *task;
++};
++
++static bool ttdiag_before(const struct ttdiag_candidate *a,
++			 const struct ttdiag_candidate *b)
++{
++	return a->observed_ns < b->observed_ns ||
++	       (a->observed_ns == b->observed_ns && a->pid < b->pid);
++}
++
++/* Keep the least recently observed owners, independent of process-list order.
++ * New waits start at their block timestamp, never at zero: churn cannot keep
++ * jumping in front of older unobserved waits. */
++static void ttdiag_offer(struct ttdiag_candidate *items, unsigned int *count,
++			struct ttdiag_candidate value)
++{
++	unsigned int at = *count;
++	if (at == TTDIAG_OWNERS) {
++		if (!ttdiag_before(&value, &items[at - 1]))
++			return;
++		at--;
++	} else {
++		(*count)++;
++	}
++	while (at && ttdiag_before(&value, &items[at - 1])) {
++		items[at] = items[at - 1];
++		at--;
++	}
++	items[at] = value;
++}
++#endif

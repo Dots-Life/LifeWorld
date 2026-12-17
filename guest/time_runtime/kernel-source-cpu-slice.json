@@ -1,0 +1,50 @@
+{
+  "version": "6.16",
+  "url": "https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.16.tar.xz",
+  "sha256": "1a4be2fe6b5246aa4ac8987a8a4af34c42a8dd7d08b46ab48516bcc1befbcd83",
+  "upstream_protocol": "include/uapi/linux/um_timetravel.h",
+  "config": {
+    "enabled": [
+      "UML_TIME_TRAVEL_SUPPORT",
+      "BLK_DEV_INITRD",
+      "DEVTMPFS",
+      "DEVTMPFS_MOUNT",
+      "VIRTIO_UML",
+      "VIRTIO_NET",
+      "NET",
+      "INET",
+      "VIRTIO_CONSOLE"
+    ],
+    "disabled": [
+      "HOSTFS"
+    ]
+  },
+  "patches": [
+    "linux-6.16-external-cpu.patch",
+    "linux-6.16-wait-sources.patch",
+    "linux-6.16-controlled-gateway.patch",
+    "linux-6.16-pte-batch.patch",
+    "linux-6.16-seccomp-context.patch",
+    "linux-6.16-realtime-deadlines.patch",
+    "linux-6.16-paced-syscalls.patch",
+    "linux-6.16-local-wait-sources.patch",
+    "linux-6.16-boot-clock.patch",
+    "linux-6.16-propagate-atomic.patch",
+    "linux-6.16-pty-wait-source.patch",
+    "linux-6.16-loopback-listener.patch",
+    "linux-6.16-sync-deadlines.patch",
+    "linux-6.16-alarm-source.patch",
+    "linux-6.16-external-irq.patch",
+    "linux-6.16-current-cut.patch",
+    "linux-6.16-partial-dup-tlb.patch",
+    "linux-6.16-wait-diagnostics.patch",
+    "linux-6.16-event-queue.patch",
+    "linux-6.16-world-deadline.patch",
+    "linux-6.16-cpu-slice-settle.patch",
+    "linux-6.16-object-open-waits.patch",
+    "linux-6.16-signal-wait-sources.patch",
+    "linux-6.16-job-stop-wait-source.patch",
+    "linux-6.16-guest-control-visibility.patch",
+    "linux-6.16-cpuinfo-realism.patch"
+  ]
+}

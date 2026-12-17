@@ -1,0 +1,10 @@
+# Local model gateway (engine/lifeworld/model_service).
+# LiteLLM is installed from ../litellm: LifeWorld's fork of BerriAI/litellm
+# (MIT), which adds the Responses namespace-tool bridge and tool-identity
+# repair the gateway relies on. Kept in its own environment because the
+# LiteLLM proxy extra pins dependencies the Harbor controller cannot share.
+uvloop>=0.21
+httpx>=0.28
+pyyaml>=6.0
+python-dotenv>=1.0
+pypdf==5.9.0

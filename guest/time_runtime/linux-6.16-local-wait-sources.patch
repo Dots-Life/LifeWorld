@@ -1,0 +1,51 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -66,7 +66,10 @@
+  socket = file->private_data;
+  sk = socket->sk;
+  if (!sk) return UML_TT_UNKNOWN;
+- if (sk->sk_family == AF_UNIX) return UML_TT_CONTROLLED;
++ /* Unix sockets and netlink notifications are produced inside this
++  * kernel. Netlink does not proxy a host socket or external response. */
++ if (sk->sk_family == AF_UNIX || sk->sk_family == AF_NETLINK)
++  return UML_TT_CONTROLLED;
+  if (sk->sk_type == SOCK_STREAM && sk->sk_state == TCP_LISTEN)
+   return UML_TT_CONTROLLED;
+  /* Loopback is entirely guest-owned. Other network paths are real external
+--- a/fs/proc_namespace.c
++++ b/fs/proc_namespace.c
+@@ -7,6 +7,7 @@
+  * fs/namespace.c, thus here instead of fs/proc
+  *
+  */
++#include <linux/um_time_source.h>
+ #include <linux/mnt_namespace.h>
+ #include <linux/nsproxy.h>
+ #include <linux/security.h>
+@@ -311,6 +312,8 @@
+ }
+ 
+ const struct file_operations proc_mounts_operations = {
++	/* Mount changes belong to this guest kernel namespace. */
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.open		= mounts_open,
+ 	.read_iter	= seq_read_iter,
+ 	.splice_read	= copy_splice_read,
+@@ -320,6 +323,8 @@
+ };
+ 
+ const struct file_operations proc_mountinfo_operations = {
++	/* Mount changes belong to this guest kernel namespace. */
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.open		= mountinfo_open,
+ 	.read_iter	= seq_read_iter,
+ 	.splice_read	= copy_splice_read,
+@@ -329,6 +334,8 @@
+ };
+ 
+ const struct file_operations proc_mountstats_operations = {
++	/* Mount changes belong to this guest kernel namespace. */
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.open		= mountstats_open,
+ 	.read_iter	= seq_read_iter,
+ 	.splice_read	= copy_splice_read,

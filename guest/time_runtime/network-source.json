@@ -1,0 +1,15 @@
+{
+  "url": "https://github.com/linux-test-project/usfstl.git",
+  "commit": "58ac4fd434872244c1153441a9d0d37c52603b95",
+  "slirp_version": "4.6.1",
+  "sources": [
+    "sched.c",
+    "schedctrl.c",
+    "loop.c",
+    "uds.c",
+    "vhost.c"
+  ],
+  "patches": [
+    "usfstl-native-io.patch"
+  ]
+}

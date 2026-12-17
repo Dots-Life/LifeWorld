@@ -1,0 +1,20 @@
+services:
+  main:
+    volumes:
+      - ${HOST_VERIFIER_LOGS_PATH}:${ENV_VERIFIER_LOGS_PATH}
+      - ${HOST_AGENT_LOGS_PATH}:${ENV_AGENT_LOGS_PATH}
+      - ${HOST_ARTIFACTS_PATH}:${ENV_ARTIFACTS_PATH}
+      # OpenClaw plugin-runtime-deps cache (~150MB of bundled SDK tarballs).
+      # Without this, OpenClaw re-stages on every fresh container (10-30min).
+      # Harmless for non-openclaw agents — the mount point is just an empty
+      # directory inside the container.
+      - openclaw-plugin-cache:/openclaw-plugin-cache
+    deploy:
+      resources:
+        limits:
+          cpus: ${CPUS}
+          memory: ${MEMORY}
+
+volumes:
+  openclaw-plugin-cache:
+    name: openclaw-plugin-cache

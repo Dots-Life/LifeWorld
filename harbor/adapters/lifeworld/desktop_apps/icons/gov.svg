@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="市民通">
+  <defs>
+    <linearGradient id="field" x1="9" y1="7" x2="55" y2="57" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#45357B"/>
+      <stop offset="1" stop-color="#6A477F"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="17" y1="18" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFD4A8"/>
+      <stop offset="1" stop-color="#F1A475"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#261A45" flood-opacity=".28"/>
+    </filter>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="15" fill="url(#field)"/>
+  <path d="M15.5 23.5c5.7-7.2 12.8-8.9 20-4.8l12.6 7.2c2.4 1.4 2.5 4.8.3 6.4l-13.7 9.9c-4.2 3-9.7 3.4-14.2 1l-4.2-2.2c-2.9-1.5-3.4-5.4-1-7.6l7.4-6.8-7.2-3.1Z" fill="url(#ribbon)" filter="url(#shadow)"/>
+  <path d="m22.7 26.6 9.1 4.1 9.1-5.3" fill="none" stroke="#FFF7EC" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M31.8 30.9v7.7" fill="none" stroke="#FFF7EC" stroke-width="3.4" stroke-linecap="round"/>
+  <circle cx="31.8" cy="38.7" r="2.2" fill="#FFF7EC"/>
+</svg>

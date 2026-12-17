@@ -1,0 +1,15 @@
+{
+  "schema_id": "lifeworld.native_opencode_correction",
+  "engine_version": "lifeworld-v2.7",
+  "id": "opencode-1.18.31-detached-shell-exit",
+  "upstream_version": "1.18.31",
+  "upstream_binary_sha256": "f9dab32248695e9ebd56b16a1921798fd85112cf5a69c7dfd0cabc1e17be4a11",
+  "patched_binary_sha256": "46102d35c67e255478be1584122621003198da8aa977e7baa1bbf0a9f593fad4",
+  "replacements": [
+    {
+      "before": "I=(S,y)=>aU((w)=>{let R=s4(),M=I9.default(S.command,S.args,y),T=!1,E;return M.on(\"error\",(h)=>{w(A1(h1(\"spawn\",h,S)))}),M.on(\"exit\",(...h)=>{E=h}),M.on(\"close\",(...h)=>{if(T)return;T=!0,l4(R,i4(E??h))}),M.on(\"spawn\",()=>{w($1([M,R]))}),L1(()=>{M.kill(\"SIGTERM\")})})",
+      "after": "I=(S,y)=>aU((w)=>{let R=s4(),M=I9.default(S.command,S.args,y);return M.on(\"error\",(h)=>{w(A1(h1(\"spawn\",h,S)))}),M.on(\"exit\",(...h)=>{setImmediate(()=>l4(R,i4(h)))}),M.on(\"spawn\",()=>{w($1([M,R]))}),L1(()=>{M.kill(\"SIGTERM\")})})                                     ",
+      "count": 1
+    }
+  ]
+}

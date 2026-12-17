@@ -1,0 +1,38 @@
+{
+  "schema_id": "lifeworld.scenario-premise",
+  "premise_ref": "scenario-premise:scheduled-debt-collection",
+  "participants": [
+    "organization:creditor-service",
+    "persona:zhang-min"
+  ],
+  "places": [
+    "area:xihe",
+    "place:zhang-min-home"
+  ],
+  "time_windows": [
+    {
+      "time_window_ref": "time-window:debt-collection-contact",
+      "starts_at": "2026-09-01T09:00:00+08:00",
+      "ends_at": "2026-09-01T12:00:00+08:00"
+    }
+  ],
+  "elements": [
+    {
+      "element_ref": "premise-element:active-debt-contract",
+      "kind": "fact",
+      "type": "active_debt_contract",
+      "business_record_ref": "business-record:consumer-credit-2026-09",
+      "creditor_organization_ref": "organization:creditor-service",
+      "debtor_ref": "persona:zhang-min"
+    },
+    {
+      "element_ref": "premise-element:repayment-due",
+      "kind": "commitment",
+      "type": "debt_repayment_due",
+      "business_record_ref": "business-record:consumer-credit-2026-09",
+      "creditor_organization_ref": "organization:creditor-service",
+      "debtor_ref": "persona:zhang-min",
+      "time_window_ref": "time-window:debt-collection-contact"
+    }
+  ]
+}

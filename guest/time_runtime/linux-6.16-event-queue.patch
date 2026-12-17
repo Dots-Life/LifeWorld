@@ -1,0 +1,332 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -878,8 +878,11 @@
+ }
+ EXPORT_SYMBOL_GPL(__time_travel_wait_readable);
+ 
+-static void time_travel_ext_update_request(unsigned long long time)
+-{
++static struct time_travel_event *time_travel_first_event(void);
++
++static void time_travel_ext_update_request(unsigned long long time, bool from_queue)
++{
++	struct time_travel_event *first;
+ 	unsigned long flags;
+ 
+ 	if (time_travel_mode != TT_MODE_EXTERNAL)
+@@ -890,6 +893,14 @@
+ 	 * at the current cut instead of publishing a stale timestamp. */
+ 	local_irq_save(flags);
+ 	block_signals_hard();
++	/* A deferred SIGIO may have inserted an earlier event since the
++	 * caller released the queue lock. Never overwrite that request. */
++	if (from_queue) {
++		first = time_travel_first_event();
++		if (!first)
++			goto out;
++		time = first->time;
++	}
+ 	if (time < time_travel_time)
+ 		time = time_travel_time;
+ 
+@@ -980,7 +991,7 @@
+ 	    time < (*time_travel_ext_free_until - time_travel_shm_offset))
+ 		return false;
+ 
+-	time_travel_ext_update_request(time);
++	time_travel_ext_update_request(time, false);
+ 	return true;
+ }
+ 
+@@ -1047,16 +1058,37 @@
+ 		time_travel_set_time(ns);
+ }
+ 
++/* Callers hold the event lock while using the returned queue entry. */
+ static struct time_travel_event *time_travel_first_event(void)
+ {
+ 	return list_first_entry_or_null(&time_travel_events,
+-					struct time_travel_event,
+-					list);
++					struct time_travel_event, list);
++}
++
++/* local_irq_save alone still permits time-aware SIGIO handlers. Protect the
++ * complete pending/list transition, but never hold this lock while waiting
++ * for a RUN or invoking an event callback. The RPC transport has its own
++ * independent hard-blocking scope for matching request/ACK pairs.
++ */
++static unsigned long time_travel_events_lock(void)
++{
++	unsigned long flags;
++
++	local_irq_save(flags);
++	block_signals_hard();
++	return flags;
++}
++
++static void time_travel_events_unlock(unsigned long flags)
++{
++	unblock_signals_hard();
++	local_irq_restore(flags);
+ }
+ 
+ /* An idle cut may pass queued ticks and poll timeouts; a later GET or RUN
+  * then moves the clock beyond them. They are due now, never a request for
+  * time the controller has already admitted. The overdue prefix stays sorted.
++ * Requires the event lock.
+  */
+ static void time_travel_clamp_overdue(void)
+ {
+@@ -1074,15 +1106,16 @@
+ {
+ 	struct time_travel_event *tmp;
+ 	bool inserted = false;
+-	unsigned long flags;
+-
+-	if (e->pending)
++	unsigned long flags = time_travel_events_lock();
++	unsigned long long next;
++
++	if (e->pending) {
++		time_travel_events_unlock(flags);
+ 		return;
++	}
+ 
+ 	e->pending = true;
+ 	e->time = time < time_travel_time ? time_travel_time : time;
+-
+-	local_irq_save(flags);
+ 	time_travel_clamp_overdue();
+ 	list_for_each_entry(tmp, &time_travel_events, list) {
+ 		/*
+@@ -1099,14 +1132,15 @@
+ 			break;
+ 		}
+ 	}
+-
+ 	if (!inserted)
+ 		list_add_tail(&e->list, &time_travel_events);
+ 
+-	tmp = time_travel_first_event();
+-	time_travel_ext_update_request(tmp->time);
+-	time_travel_next_event = tmp->time;
+-	local_irq_restore(flags);
++	next = time_travel_first_event()->time;
++	time_travel_next_event = next;
++	time_travel_events_unlock(flags);
++	/* Unlock may run a deferred SIGIO and insert an earlier event. The
++	 * publication helper reselects the current head inside its RPC guard. */
++	time_travel_ext_update_request(next, true);
+ }
+ 
+ static void time_travel_add_event(struct time_travel_event *e,
+@@ -1141,27 +1175,48 @@
+ 	struct time_travel_event *e;
+ 	unsigned long flags;
+ 
+-	/*
+-	 * Don't do anything for most cases. Note that because here we have
+-	 * to disable IRQs (and re-enable later) we'll actually recurse at
+-	 * the end of the function, so this is strictly necessary.
+-	 */
++	/* A single head-pointer observation is only an empty fast path. Keep
++	 * it to avoid recursion when local_irq_restore enables IRQs below;
++	 * all entry selection and list/pending changes are protected. */
+ 	if (likely(list_empty(&time_travel_irqs)))
+ 		return;
+ 
+ 	local_irq_save(flags);
+ 	irq_enter();
+-	while ((e = list_first_entry_or_null(&time_travel_irqs,
+-					     struct time_travel_event,
+-					     list))) {
+-		list_del(&e->list);
+-		e->pending = false;
++	for (;;) {
++		block_signals_hard();
++		e = list_first_entry_or_null(&time_travel_irqs,
++					     struct time_travel_event, list);
++		if (e) {
++			list_del_init(&e->list);
++			e->pending = false;
++		}
++		unblock_signals_hard();
++		if (!e)
++			break;
+ 		e->fn(e);
+ 	}
+ 	irq_exit();
+ 	local_irq_restore(flags);
+ }
+ 
++/* Remove and, if necessary, transfer to the deferred IRQ queue in ONE
++ * critical section. Clearing pending between these operations would allow
++ * SIGIO to enqueue the same list node before the transfer completes.
++ * Returns true only for an event whose callback should be invoked now.
++ */
++static bool time_travel_take_event(struct time_travel_event *e, bool defer)
++{
++	list_del_init(&e->list);
++	if (!e->onstack && e != &time_travel_timer_event && defer) {
++		list_add_tail(&e->list, &time_travel_irqs);
++		return false;
++	}
++	e->pending = false;
++	return !e->onstack;
++}
++
++/* The event has already left its queue; no hard signal block spans callbacks. */
+ static void time_travel_deliver_event(struct time_travel_event *e)
+ {
+ 	if (e == &time_travel_timer_event) {
+@@ -1170,14 +1225,6 @@
+ 		 * by itself, so must handle it specially here
+ 		 */
+ 		e->fn(e);
+-	} else if (irqs_disabled()) {
+-		list_add_tail(&e->list, &time_travel_irqs);
+-		/*
+-		 * set pending again, it was set to false when the
+-		 * event was deleted from the original list, but
+-		 * now it's still pending until we deliver the IRQ.
+-		 */
+-		e->pending = true;
+ 	} else {
+ 		unsigned long flags;
+ 
+@@ -1191,40 +1238,45 @@
+ 
+ bool time_travel_del_event(struct time_travel_event *e)
+ {
++	unsigned long flags = time_travel_events_lock();
++	bool pending = e->pending;
++
++	if (pending) {
++		list_del_init(&e->list);
++		e->pending = false;
++	}
++	time_travel_events_unlock(flags);
++	return pending;
++}
++
++static void time_travel_expire_due_events(void)
++{
++	struct time_travel_event *event;
++	bool deliver, defer;
+ 	unsigned long flags;
+ 
+-	if (!e->pending)
+-		return false;
+-	local_irq_save(flags);
+-	list_del(&e->list);
+-	e->pending = false;
+-	local_irq_restore(flags);
+-	return true;
+-}
+-
+-static void time_travel_expire_due_events(void)
+-{
+-	struct time_travel_event *event;
+-
+-	/* One delivery at the granted instant. Periodic timers advance with
+-	 * their overrun count instead of one external stop per interval.
+-	 */
+-	while ((event = time_travel_first_event()) && !event->onstack &&
+-	       event->time <= time_travel_time) {
+-		if (!time_travel_del_event(event))
+-			break;
+-		time_travel_deliver_event(event);
++	for (;;) {
++		defer = irqs_disabled();
++		flags = time_travel_events_lock();
++		event = time_travel_first_event();
++		if (!event || event->onstack || event->time > time_travel_time) {
++			time_travel_events_unlock(flags);
++			return;
++		}
++		deliver = time_travel_take_event(event, defer);
++		time_travel_events_unlock(flags);
++		if (deliver)
++			time_travel_deliver_event(event);
+ 	}
+ }
+ 
+ static void time_travel_update_time(unsigned long long next, bool idle)
+ {
+-	struct time_travel_event ne = {
+-		.onstack = true,
+-	};
+-	struct time_travel_event *e;
+-	bool finished = idle;
+-	unsigned long long sync;
++	struct time_travel_event ne = { .onstack = true };
++	struct time_travel_event *e, *first;
++	bool finished = idle, deliver, defer, again, request;
++	unsigned long flags;
++	unsigned long long sync, deadline;
+ 
+ 	/* Idle ext-cpu with a future nanosleep/timerfd/POSIX timer: one stop
+ 	 * at that timer. Ticks and poll timeouts stay armed and fire once on
+@@ -1248,34 +1300,41 @@
+ 	__time_travel_add_event(&ne, next);
+ 
+ 	do {
++		flags = time_travel_events_lock();
+ 		time_travel_clamp_overdue();
+ 		e = time_travel_first_event();
+-
+ 		BUG_ON(!e);
+-		__time_travel_update_time(e->time, idle);
+-		/* A parked I/O deadline can cross another participant's RUN.
+-		 * The authorized grant expires it now, never in the past. */
++		deadline = e->time;
++		time_travel_events_unlock(flags);
++
++		/* A device may need an in-band ACK before the next RUN; this
++		 * wait must allow its time-aware SIGIO handler to run. */
++		__time_travel_update_time(deadline, idle);
++
++		defer = irqs_disabled();
++		flags = time_travel_events_lock();
+ 		time_travel_clamp_overdue();
+-
+-		/* new events may have been inserted while we were waiting */
++		deliver = false;
+ 		if (e == time_travel_first_event()) {
+-			BUG_ON(!time_travel_del_event(e));
+ 			BUG_ON(time_travel_time != e->time);
+-
+-			if (e == &ne) {
++			if (e->onstack && e != &ne)
++				panic("On-stack event dequeued outside of the stack! time=%lld, event time=%lld, event=%pS\n",
++				      time_travel_time, e->time, e);
++			deliver = time_travel_take_event(e, defer);
++			if (e == &ne)
+ 				finished = true;
+-			} else {
+-				if (e->onstack)
+-					panic("On-stack event dequeued outside of the stack! time=%lld, event time=%lld, event=%pS\n",
+-					      time_travel_time, e->time, e);
+-				time_travel_deliver_event(e);
+-			}
+ 		}
+-
+-		e = time_travel_first_event();
+-		if (e)
+-			time_travel_ext_update_request(e->time);
+-	} while (ne.pending && !finished);
++		first = time_travel_first_event();
++		request = first != NULL;
++		deadline = first ? first->time : 0;
++		again = ne.pending && !finished;
++		time_travel_events_unlock(flags);
++
++		if (deliver)
++			time_travel_deliver_event(e);
++		if (request)
++			time_travel_ext_update_request(deadline, true);
++	} while (again);
+ 
+ 	time_travel_del_event(&ne);
+ }

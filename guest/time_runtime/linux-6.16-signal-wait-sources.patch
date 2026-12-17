@@ -1,0 +1,34 @@
+--- a/kernel/signal.c
++++ b/kernel/signal.c
+@@ -3783,8 +3783,9 @@
+ 
+ 		uml_tt_diag_signal("signal_wait_enter", tsk, 0, which->sig[0], timeout);
+ 		__set_current_state(TASK_INTERRUPTIBLE|TASK_FREEZABLE);
+-		ret = schedule_hrtimeout_range(to, tsk->timer_slack_ns,
+-					       HRTIMER_MODE_REL);
++		ret = uml_tt_wait(UML_TT_CONTROLLED,
++			schedule_hrtimeout_range(to, tsk->timer_slack_ns,
++						 HRTIMER_MODE_REL));
+ 		spin_lock_irq(&tsk->sighand->siglock);
+ 		__set_task_blocked(tsk, &tsk->real_blocked);
+ 		sigemptyset(&tsk->real_blocked);
+@@ -4825,7 +4826,8 @@
+ 	uml_tt_diag_signal("pause_enter", current, 0, current->blocked.sig[0], 0);
+ 	while (!signal_pending(current)) {
+ 		__set_current_state(TASK_INTERRUPTIBLE);
+-		schedule();
++		/* Signal delivery is owned by this guest, as with signalfd. */
++		uml_tt_schedule();
+ 	}
+ 	uml_tt_diag_signal("pause_exit", current, 0, current->blocked.sig[0], -ERESTARTNOHAND);
+ 	return -ERESTARTNOHAND;
+@@ -4841,7 +4843,8 @@
+ 
+ 	while (!signal_pending(current)) {
+ 		__set_current_state(TASK_INTERRUPTIBLE);
+-		schedule();
++		/* Signal delivery is owned by this guest, as with signalfd. */
++		uml_tt_schedule();
+ 	}
+ 	set_restore_sigmask();
+ 	uml_tt_diag_signal("sigsuspend_exit", current, 0, set->sig[0], -ERESTARTNOHAND);

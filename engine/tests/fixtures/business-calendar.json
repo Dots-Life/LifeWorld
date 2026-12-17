@@ -1,0 +1,24 @@
+{
+  "calendar_id": "calendar:community-services",
+  "name": "社区服务日历",
+  "timezone": "Asia/Shanghai",
+  "working_weekdays": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "valid_from": "2026-01-01",
+  "valid_until": "2026-12-31",
+  "exceptions": {
+    "2026-09-05": {
+      "working": true,
+      "name": "社区周六服务日"
+    },
+    "2026-09-07": {
+      "working": false,
+      "name": "社区服务中心休息日"
+    }
+  }
+}

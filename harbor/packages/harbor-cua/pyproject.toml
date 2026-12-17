@@ -1,0 +1,27 @@
+[project]
+name = "harbor-cua"
+version = "0.1.0"
+description = "Benchmark-neutral CUA environments, drivers, and agent harness profiles."
+requires-python = ">=3.12"
+dependencies = ["harbor==0.5.0"]
+
+[project.optional-dependencies]
+nex = ["harbor[nex]==0.5.0"]
+
+[build-system]
+requires = ["uv_build>=0.8.4,<0.9.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "harbor_cua"
+
+[tool.uv.sources]
+harbor = { workspace = true }
+
+[dependency-groups]
+dev = ["pytest>=8.4.2", "pytest-asyncio>=1.2.0", "ruff>=0.15.4"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["../../src", "src"]
+asyncio_mode = "auto"

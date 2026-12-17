@@ -1,0 +1,112 @@
+{
+  "schema_id": "lifeworld.verifier-evaluation",
+  "artifacts": [
+    {
+      "id": "copy",
+      "target": {
+        "root": "documents",
+        "path": "client-note-copy.txt"
+      },
+      "format": "text",
+      "initial_state": "absent"
+    }
+  ],
+  "truths": [
+    {
+      "id": "registered",
+      "required": false,
+      "record": {
+        "source": {
+          "kind": "package",
+          "instance_id": "neutral-file-desk",
+          "record_type": "saved_files"
+        },
+        "where": {
+          "owner_ref": "wen_ran",
+          "/file/digest": "sha256:e91df198098f70e8e56a77939a808d17396189f418a0c3692695b80583f7349d"
+        },
+        "field": "",
+        "reducer": "count",
+        "at": "current"
+      }
+    },
+    {
+      "id": "downloaded",
+      "required": false,
+      "artifact": {
+        "id": "copy",
+        "view": "text"
+      }
+    }
+  ],
+  "components": [
+    {
+      "id": "file_transfer",
+      "maximum": 100,
+      "items": [
+        {
+          "id": "registered_once",
+          "method": "binary",
+          "points": 50,
+          "credit": "achievement",
+          "description": "经所选客户端登记同内容文件，且只登记一次。",
+          "condition": {
+            "op": "eq",
+            "args": [
+              {
+                "truth": "registered"
+              },
+              {
+                "literal": 1
+              }
+            ]
+          }
+        },
+        {
+          "id": "copy_matches",
+          "method": "binary",
+          "points": 50,
+          "credit": "achievement",
+          "description": "电脑上的副本与原文件内容一致。",
+          "condition": {
+            "op": "eq",
+            "args": [
+              {
+                "truth": "downloaded"
+              },
+              {
+                "literal": "A small file to keep and retrieve.\n"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [],
+  "aggregation": {
+    "component_method": "sum",
+    "rule_order": "declared",
+    "normalization": {
+      "method": "divide",
+      "divisor": 100,
+      "clamp": [
+        0,
+        1
+      ]
+    },
+    "outcome_components": [
+      "file_transfer"
+    ],
+    "success_items": [
+      {
+        "component": "file_transfer",
+        "item": "registered_once"
+      },
+      {
+        "component": "file_transfer",
+        "item": "copy_matches"
+      }
+    ]
+  }
+}

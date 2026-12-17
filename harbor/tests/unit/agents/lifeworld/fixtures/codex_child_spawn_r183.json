@@ -1,0 +1,180 @@
+{
+  "source_trial": "preview-8d18589fdc63070a",
+  "source_sha256": "4aae7d51e24e30c06af7465e7f6a717f2fbdb8ce565982b516211b46c66413a4",
+  "root_thread": "00000000-0000-4000-8000-000000000001",
+  "child_thread": "00000000-0000-4000-8000-000000000002",
+  "events": [
+    {
+      "line": 242,
+      "event": {
+        "method": "item/started",
+        "params": {
+          "item": {
+            "type": "collabAgentToolCall",
+            "id": "spawn-call",
+            "tool": "spawnAgent",
+            "status": "inProgress",
+            "senderThreadId": "00000000-0000-4000-8000-000000000001",
+            "receiverThreadIds": [],
+            "prompt": "[redacted]",
+            "model": "",
+            "reasoningEffort": "medium",
+            "agentsStates": {}
+          },
+          "threadId": "00000000-0000-4000-8000-000000000001",
+          "turnId": "root-turn",
+          "startedAtMs": 1787619776970
+        },
+        "emittedAtMs": 1787619776980
+      }
+    },
+    {
+      "line": 243,
+      "event": {
+        "method": "thread/status/changed",
+        "params": {
+          "threadId": "00000000-0000-4000-8000-000000000002",
+          "status": {
+            "type": "idle"
+          }
+        },
+        "emittedAtMs": 1787619777130
+      }
+    },
+    {
+      "line": 244,
+      "event": {
+        "method": "warning",
+        "params": {
+          "threadId": "00000000-0000-4000-8000-000000000002",
+          "message": "[redacted]"
+        },
+        "emittedAtMs": 1787619777130
+      }
+    },
+    {
+      "line": 245,
+      "event": {
+        "method": "item/completed",
+        "params": {
+          "item": {
+            "type": "collabAgentToolCall",
+            "id": "spawn-call",
+            "tool": "spawnAgent",
+            "status": "completed",
+            "senderThreadId": "00000000-0000-4000-8000-000000000001",
+            "receiverThreadIds": [
+              "00000000-0000-4000-8000-000000000002"
+            ],
+            "prompt": "[redacted]",
+            "model": "deepseek-flash",
+            "reasoningEffort": "medium",
+            "agentsStates": {
+              "00000000-0000-4000-8000-000000000002": {
+                "status": "pendingInit",
+                "message": null
+              }
+            }
+          },
+          "threadId": "00000000-0000-4000-8000-000000000001",
+          "turnId": "root-turn",
+          "completedAtMs": 1787619777150
+        },
+        "emittedAtMs": 1787619777160
+      }
+    },
+    {
+      "line": 246,
+      "event": {
+        "method": "warning",
+        "params": {
+          "threadId": "00000000-0000-4000-8000-000000000002",
+          "message": "[redacted]"
+        },
+        "emittedAtMs": 1787619777160
+      }
+    },
+    {
+      "line": 247,
+      "event": {
+        "method": "thread/status/changed",
+        "params": {
+          "threadId": "00000000-0000-4000-8000-000000000002",
+          "status": {
+            "type": "active",
+            "activeFlags": []
+          }
+        },
+        "emittedAtMs": 1787619777250
+      }
+    },
+    {
+      "line": 248,
+      "event": {
+        "method": "turn/started",
+        "params": {
+          "threadId": "00000000-0000-4000-8000-000000000002",
+          "turn": {
+            "id": "child-turn",
+            "items": [],
+            "itemsView": "notLoaded",
+            "status": "inProgress",
+            "error": null,
+            "startedAt": 1787619777,
+            "completedAt": null,
+            "durationMs": null
+          }
+        },
+        "emittedAtMs": 1787619777250
+      }
+    },
+    {
+      "line": 249,
+      "event": {
+        "method": "item/started",
+        "params": {
+          "item": {
+            "type": "userMessage",
+            "id": "child-input",
+            "clientId": null,
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted]",
+                "text_elements": []
+              }
+            ]
+          },
+          "threadId": "00000000-0000-4000-8000-000000000002",
+          "turnId": "child-turn",
+          "startedAtMs": 1787619777250
+        },
+        "emittedAtMs": 1787619777250
+      }
+    },
+    {
+      "line": 253,
+      "event": {
+        "method": "item/completed",
+        "params": {
+          "item": {
+            "type": "userMessage",
+            "id": "child-input",
+            "clientId": null,
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted]",
+                "text_elements": []
+              }
+            ]
+          },
+          "threadId": "00000000-0000-4000-8000-000000000002",
+          "turnId": "child-turn",
+          "completedAtMs": 1787619777250
+        },
+        "emittedAtMs": 1787619777310
+      }
+    }
+  ]
+}

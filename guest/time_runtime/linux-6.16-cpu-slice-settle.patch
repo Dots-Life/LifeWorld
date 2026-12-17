@@ -1,0 +1,16 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -1584,6 +1584,13 @@
+ 		os_timer_disable();
+ 		if (time_travel_timer_event.pending)
+ 			time_travel_update_time(time_travel_timer_event.time, false);
++		/* This CPU slice is now fully settled at time_travel_time. Host
++		 * latency of that settlement (calendar REQUEST/WAIT, World cuts)
++		 * is not guest CPU execution: start the next slice from now.
++		 * Otherwise a slow coordinator keeps the projection ahead of the
++		 * guest, every rearm is a 1ns alarm and userspace never runs. */
++		tt_cpu_host_anchor = os_nsecs();
++		tt_cpu_virtual_anchor = time_travel_time;
+ 		if (time_travel_timer_event.pending)
+ 			os_timer_one_shot(tt_cpu_delay(time_travel_timer_event.time));
+ 		local_irq_restore(flags);

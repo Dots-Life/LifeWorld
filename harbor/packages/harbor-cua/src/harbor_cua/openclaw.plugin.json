@@ -1,0 +1,10 @@
+{
+  "id": "desktop-session",
+  "name": "Desktop session",
+  "description": "User contact and native conversation transport.",
+  "channels": ["desktop-session"],
+  "configSchema": {
+    "type": "object", "additionalProperties": false, "required": ["instructions"],
+    "properties": { "instructions": { "type": "string", "minLength": 1 } }
+  }
+}

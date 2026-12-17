@@ -1,0 +1,12 @@
+--- a/kernel/signal.c
++++ b/kernel/signal.c
+@@ -2640,7 +2640,8 @@
+ 
+ 		/* Now we don't run again until woken by SIGCONT or SIGKILL */
+ 		cgroup_enter_frozen();
+-		schedule();
++		/* This ordinary group stop waits for guest signal delivery. */
++		uml_tt_schedule();
+ 		return true;
+ 	} else {
+ 		/*

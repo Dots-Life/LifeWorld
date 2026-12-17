@@ -1,0 +1,37 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -409,20 +409,31 @@
+ void __time_travel_propagate_time(void)
+ {
+ 	static unsigned long long last_propagated;
+-
++	unsigned long flags;
++
++	/* ext-cpu alarms may commit another RUN between reading the clock
++	 * argument and entering ext_req(). Keep the snapshot, UPDATE and
++	 * last_propagated in one critical section, including TT SIGIO handlers.
++	 * The controller must continue rejecting stale or ungranted UPDATEs.
++	 */
++	local_irq_save(flags);
++	block_signals_hard();
+ 	if (time_travel_shm) {
+ 		if (time_travel_shm->running_id != time_travel_shm_id)
+ 			panic("time-travel: setting time while not running\n");
+ 		time_travel_shm->current_time = time_travel_time +
+ 						time_travel_shm_offset;
+-		return;
++		goto out;
+ 	}
+ 
+ 	if (last_propagated == time_travel_time)
+-		return;
++		goto out;
+ 
+ 	time_travel_ext_req(UM_TIMETRAVEL_UPDATE, time_travel_time);
+ 	last_propagated = time_travel_time;
++out:
++	unblock_signals_hard();
++	local_irq_restore(flags);
+ }
+ EXPORT_SYMBOL_GPL(__time_travel_propagate_time);
+ 

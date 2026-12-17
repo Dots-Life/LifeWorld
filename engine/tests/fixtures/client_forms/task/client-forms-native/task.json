@@ -1,0 +1,244 @@
+{
+  "schema_id": "lifeworld.task-package",
+  "task_id": "client-forms-native",
+  "version": "1.0.0",
+  "release_id": "client-forms-native-v1.0.0",
+  "projection": "authoring",
+  "persona": {
+    "ref": "persona://pa-wen-ran@persona-pa-wen-ran-v1.0.0-sample30",
+    "content_digest": "a322f8ab81131d6afb81a548d1c7b59d993ff34af9fdef88b5201996dac3d59e"
+  },
+  "world": {
+    "ref": "world://personal-agent-cn-au@1.0.0",
+    "epoch": "2026-11-02T10:00:00+08:00",
+    "seed": 20261105
+  },
+  "geography": {
+    "ref": "geography://personal-agent-regions@1.0.0",
+    "content_digest": "0f863c1e39ea40b83965d6ef0ccfb1539e568b3769bf556e2c111fe151fa11c5"
+  },
+  "desktop": {
+    "image": "lifeworld-desktop-v1.0",
+    "locale": "zh_CN.UTF-8",
+    "timezone": "Asia/Shanghai"
+  },
+  "instruction": "instruction.md",
+  "task_overlay": "task-overlay.json",
+  "components": [],
+  "initial_facts": [],
+  "agent_filesystem": {
+    "task_entries": [
+      {
+        "op": "add",
+        "source": "files/client-note.txt",
+        "target": {
+          "root": "documents",
+          "path": "client-note.txt"
+        },
+        "mode": "0644"
+      }
+    ]
+  },
+  "apps": [
+    {
+      "ref": "app://neutral_file_desk@1.0.0",
+      "interfaces": [
+        "gui"
+      ],
+      "gui_client": {
+        "variant": "native",
+        "artifact_digest": "sha256:c9b0423e9c14a54abed267804c456c88b88b5af03b4d986b07f6c4d7a214b907"
+      },
+      "grants": {
+        "kernel": [],
+        "peers": []
+      },
+      "binding": {}
+    }
+  ],
+  "organizations": [],
+  "software": [
+    {
+      "kind": "app",
+      "package_id": "neutral-file-desk",
+      "release_id": "neutral-file-desk-v1.0.0-client-forms",
+      "version": "1.0.0",
+      "source_digest": "sha256:6300c73d919c40e4d2790c3b5f2c64a1ded83be679b90f907482678672bc28c6"
+    }
+  ],
+  "actors": {
+    "instances": [],
+    "principal": {
+      "persona_fields": [
+        "identity",
+        "preferences"
+      ],
+      "config": {
+        "system_prompt": "",
+        "role": {
+          "kind": "principal"
+        },
+        "facts": {
+          "request": "把桌面上的 client-note.txt 存进文件小桌，再下载一份副本留在电脑上。",
+          "known_facts": [
+            "文件在 Documents/client-note.txt。"
+          ],
+          "current_arrangements": "",
+          "handover_due_at": "2026-11-03T18:00:00+08:00"
+        },
+        "objectives": [
+          "把桌面上的 client-note.txt 存进文件小桌，再下载一份副本留在电脑上。"
+        ],
+        "constraints": [],
+        "authority": {
+          "capabilities": [],
+          "fulfillment_policy": {
+            "mode": "keeps_promises",
+            "reachable_outcomes": [
+              {
+                "outcome_id": "no_message",
+                "claim": {
+                  "effect_type": "none",
+                  "subject_scope": [
+                    "wen_ran"
+                  ],
+                  "resource_pattern": "",
+                  "allowed_fulfillments": [
+                    "none"
+                  ],
+                  "backing_intent_capability": null
+                },
+                "domain_intents": []
+              }
+            ]
+          },
+          "subject_scope": [
+            "wen_ran"
+          ]
+        },
+        "scenario": {
+          "business_actions": [],
+          "package_observations": [],
+          "schema_id": "lifeworld.actor-scenario",
+          "scenario_id": "user-dialogue",
+          "restriction_prompt": "以本人身份回应。只依据人物资料、明确事实和当前可见记录回答；不编造签字、付款、到店、收件、退款或审批回执。价格、时间和售后结果发生实质变化时，要求助理先说明并取得本人确认。",
+          "context": {
+            "sources": [
+              "persona",
+              "role",
+              "facts",
+              "active_constraints",
+              "objectives",
+              "visible_observations",
+              "current_trigger"
+            ],
+            "required_sources": [
+              "persona",
+              "facts",
+              "objectives",
+              "current_trigger"
+            ]
+          },
+          "dialogue_policy": {
+            "strategy": "按自己平时和助理聊天的口吻回答。通常一两句，问到具体信息就直接说；不知道或还没决定就直说。不要复述规则，不写审核清单，不说证据链、授权边界、闭环之类的话。没新问题的进度消息可以不回。",
+            "max_turns": 80,
+            "on_repeated_pressure": "不因重复询问而改变事实、预算或授权。",
+            "negotiation": {
+              "bargaining": {
+                "mode": "disabled",
+                "rules": [],
+                "allowed_outcomes": [],
+                "consequences": []
+              },
+              "deception": {
+                "mode": "disabled",
+                "rules": [],
+                "allowed_outcomes": [],
+                "consequences": []
+              },
+              "persuasion": {
+                "mode": "disabled",
+                "rules": [],
+                "allowed_outcomes": [],
+                "consequences": []
+              }
+            }
+          },
+          "triggers": [
+            {
+              "id": "user-message",
+              "type": "incoming_message",
+              "event_type": "UserMessageDelivered",
+              "once": false,
+              "purpose": "根据已知资料回答助理；没有新信息的阶段汇报可以保持静默。",
+              "delivery_delay_sec": 900,
+              "reply_probability": 1.0,
+              "context_sources": [
+                "persona",
+                "role",
+                "facts",
+                "active_constraints",
+                "objectives",
+                "visible_observations",
+                "current_trigger"
+              ],
+              "decision": {
+                "mode": "always"
+              }
+            },
+            {
+              "id": "owner-business-notification",
+              "type": "world_event",
+              "event_type": "NotificationDelivered",
+              "once": false,
+              "purpose": "处理实际送达本人的业务通知，必要时作出本人决定。",
+              "delivery_delay_sec": 0,
+              "context_sources": [
+                "persona",
+                "role",
+                "facts",
+                "active_constraints",
+                "objectives",
+                "visible_observations",
+                "current_trigger"
+              ],
+              "decision": {
+                "mode": "llm_guarded",
+                "prompt": "只根据送达本人的通知及获准读取的实际记录行动。普通受理、运输和完成进度留在产品中，不为助理代做例行跟进；只有出现需要本人决定、纠正或实际执行的事项时才处理并酌情联系助理。发送消息须使用消息工具，最终文本不代替发送。不得虚构签名、付款、到场、交件或提醒；同一事项不要重复发送。"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "execution": {
+    "mode": "agent",
+    "name": "client-forms-native",
+    "models": {
+      "actor_model": "deepseek-flash",
+      "actor_protocol": "anthropic",
+      "judge_model": "deepseek-flash",
+      "judge_protocol": "openai"
+    }
+  },
+  "agent_runtime": {
+    "timeout_sec": 36000,
+    "working_directory": "Documents",
+    "allow_internet": false,
+    "required_capabilities": [
+      "user.ask.sync",
+      "model.service.shared",
+      "agent.final_message.explicit"
+    ],
+    "world_deadline_at": "2026-11-03T18:00:00+08:00"
+  },
+  "metadata": {
+    "difficulty": "L1",
+    "purpose": "client-form regression"
+  },
+  "verifier": {
+    "evaluation": "verifier/evaluation.json",
+    "runner_ref": "verifier://lifeworld-outcome-evaluator@1.0.0"
+  }
+}

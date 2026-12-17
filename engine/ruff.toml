@@ -1,0 +1,2 @@
+target-version = "py311"
+extend-exclude = ["packages", "harbor/platform-state", "harbor/runs", "harbor/suites", "secret", "tools/frontend/hybrid/upstream"]

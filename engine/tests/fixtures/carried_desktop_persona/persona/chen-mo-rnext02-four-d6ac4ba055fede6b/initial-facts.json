@@ -1,0 +1,22 @@
+{
+  "shenheng-bank-current": {
+    "contract": "bank.opening",
+    "payload": {
+      "account_id": "shenheng-bank:current:chen_mo",
+      "name": "陈墨",
+      "number": "621780289235385460",
+      "opening_cents": 5000000,
+      "owner_id": "chen_mo"
+    }
+  },
+  "jiangyue-bank-current": {
+    "contract": "bank.opening",
+    "payload": {
+      "account_id": "jiangyue-bank:current:chen_mo",
+      "name": "陈墨",
+      "number": "621797374262802345",
+      "opening_cents": 5000000,
+      "owner_id": "chen_mo"
+    }
+  }
+}

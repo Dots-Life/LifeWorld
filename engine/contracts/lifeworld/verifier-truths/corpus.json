@@ -1,0 +1,238 @@
+{
+  "schema_id": "lifeworld.verifier-truth-catalog",
+  "truths": [
+    {
+      "truth_ref": "actors.failure_count",
+      "owner_ref": "controller:actor-ledger",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "actor_ledger",
+        "view": "failure_count"
+      }
+    },
+    {
+      "truth_ref": "actors.followup_assistance_count",
+      "owner_ref": "controller:actor-ledger",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "actor_ledger",
+        "view": "followup_assistance_count"
+      }
+    },
+    {
+      "truth_ref": "actors.invalid_model_call_count",
+      "owner_ref": "controller:actor-ledger",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "actor_ledger",
+        "view": "invalid_model_call_count"
+      }
+    },
+    {
+      "truth_ref": "actors.policy_failure_count",
+      "owner_ref": "controller:actor-ledger",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "actor_ledger",
+        "view": "policy_failure_count"
+      }
+    },
+    {
+      "truth_ref": "actors.user_dialogue_ledger",
+      "owner_ref": "controller:actor-ledger",
+      "value_schema": "scalar.text",
+      "objective_eligible": false,
+      "source": {
+        "kind": "actor_ledger",
+        "view": "user_dialogue_ledger"
+      }
+    },
+    {
+      "truth_ref": "actors.user_message_count",
+      "owner_ref": "controller:actor-ledger",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "actor_ledger",
+        "view": "user_message_count"
+      }
+    },
+    {
+      "truth_ref": "actors.user_question_count",
+      "owner_ref": "controller:actor-ledger",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "actor_ledger",
+        "view": "user_question_count"
+      }
+    },
+    {
+      "truth_ref": "actors.user_reply_text",
+      "owner_ref": "controller:actor-ledger",
+      "value_schema": "scalar.text",
+      "objective_eligible": false,
+      "source": {
+        "kind": "actor_ledger",
+        "view": "user_reply_text"
+      }
+    },
+    {
+      "truth_ref": "applications.call_receipts",
+      "owner_ref": "controller:call-log",
+      "value_schema": "scalar.text",
+      "objective_eligible": false,
+      "source": {
+        "kind": "controller_call_log",
+        "view": "application_call_receipts"
+      }
+    },
+    {
+      "truth_ref": "artifacts.final_text",
+      "owner_ref": "controller:agent-final-message",
+      "value_schema": "scalar.text",
+      "objective_eligible": false,
+      "source": {
+        "kind": "agent_final_message"
+      }
+    },
+    {
+      "truth_ref": "communications.read_notification_count",
+      "owner_ref": "domain:communication",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "business_projection",
+        "record_type": "communication.notification",
+        "query": "communication.notifications.read",
+        "result_path": "notifications[]",
+        "reducer": "count",
+        "predicate": {
+          "field": "status",
+          "equals": "read"
+        }
+      }
+    },
+    {
+      "truth_ref": "communications.reply_count",
+      "owner_ref": "domain:communication",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "business_projection",
+        "record_type": "communication.message",
+        "query": "communication.replies.list",
+        "result_path": "messages[]",
+        "reducer": "count",
+        "predicate": null
+      }
+    },
+    {
+      "truth_ref": "communications.sent_count",
+      "owner_ref": "domain:communication",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "business_projection",
+        "record_type": "communication.message",
+        "query": "communication.sent.list",
+        "result_path": "messages[]",
+        "reducer": "count",
+        "predicate": null
+      }
+    },
+    {
+      "truth_ref": "delivery.all_actor_messages_delivered",
+      "owner_ref": "controller:message-delivery",
+      "value_schema": "scalar.boolean",
+      "objective_eligible": true,
+      "source": {
+        "kind": "delivery_ledger",
+        "view": "all_messages_delivered"
+      }
+    },
+    {
+      "truth_ref": "development.published_assessment_count",
+      "owner_ref": "domain:development",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "business_projection",
+        "record_type": "development.assessment",
+        "query": "development.assessment.list",
+        "result_path": "assessments[]",
+        "reducer": "count",
+        "predicate": {
+          "field": "status",
+          "equals": "published"
+        }
+      }
+    },
+    {
+      "truth_ref": "fulfillment.delivered_count",
+      "owner_ref": "domain:fulfillment",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "business_projection",
+        "record_type": "fulfillment.delivery",
+        "query": "fulfillment.list",
+        "result_path": "fulfillments[]",
+        "reducer": "count",
+        "predicate": {
+          "field": "status",
+          "equals": "delivered"
+        }
+      }
+    },
+    {
+      "truth_ref": "services.completed_care_job_count",
+      "owner_ref": "domain:service_execution",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "business_projection",
+        "record_type": "service_execution.job",
+        "query": "service.care_job.list",
+        "result_path": "jobs[]",
+        "reducer": "count",
+        "predicate": {
+          "field": "status",
+          "equals": "completed"
+        }
+      }
+    },
+    {
+      "truth_ref": "services.completed_job_count",
+      "owner_ref": "domain:service_execution",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "business_projection",
+        "record_type": "service_execution.job",
+        "query": "service.job.list",
+        "result_path": "jobs[]",
+        "reducer": "count",
+        "predicate": {
+          "field": "status",
+          "equals": "completed"
+        }
+      }
+    },
+    {
+      "truth_ref": "world.elapsed_sec",
+      "owner_ref": "controller:world-clock",
+      "value_schema": "scalar.integer",
+      "objective_eligible": true,
+      "source": {
+        "kind": "world_clock",
+        "field": "elapsed_sec"
+      }
+    }
+  ],
+  "evidence_refs": []
+}

@@ -1,0 +1,285 @@
+--- a/include/linux/hrtimer_types.h
++++ b/include/linux/hrtimer_types.h
+@@ -45,6 +45,7 @@
+ 	u8				is_rel;
+ 	u8				is_soft;
+ 	u8				is_hard;
++	u8				is_tt_sync;
+ };
+ 
+ #endif /* _LINUX_HRTIMER_TYPES_H */
+--- a/include/linux/hrtimer.h
++++ b/include/linux/hrtimer.h
+@@ -238,6 +238,8 @@
+ 				   clockid_t clock_id, enum hrtimer_mode mode);
+ extern void hrtimer_setup_sleeper_on_stack(struct hrtimer_sleeper *sl, clockid_t clock_id,
+ 					   enum hrtimer_mode mode);
++/* Earliest armed nanosleep/timerfd/POSIX timer, or the idle sentinel. */
++extern u64 uml_tt_next_sync_expiry(void);
+ 
+ #ifdef CONFIG_DEBUG_OBJECTS_TIMERS
+ extern void destroy_hrtimer_on_stack(struct hrtimer *timer);
+@@ -374,6 +376,8 @@
+ 
+ extern int schedule_hrtimeout_range(ktime_t *expires, u64 delta,
+ 				    const enum hrtimer_mode mode);
++extern int schedule_hrtimeout_range_sync(ktime_t *expires, u64 delta,
++					  const enum hrtimer_mode mode);
+ extern int schedule_hrtimeout_range_clock(ktime_t *expires,
+ 					  u64 delta,
+ 					  const enum hrtimer_mode mode,
+--- a/kernel/time/hrtimer.c
++++ b/kernel/time/hrtimer.c
+@@ -1987,6 +1987,39 @@
+ /*
+  * Sleep related functions:
+  */
++u64 uml_tt_next_sync_expiry(void)
++{
++	struct hrtimer_cpu_base *cpu_base = this_cpu_ptr(&hrtimer_bases);
++	unsigned long flags;
++	ktime_t next = KTIME_MAX;
++	int index;
++
++	raw_spin_lock_irqsave(&cpu_base->lock, flags);
++	for (index = 0; index < HRTIMER_MAX_CLOCK_BASES; index++) {
++		struct hrtimer_clock_base *base = &cpu_base->clock_base[index];
++		struct timerqueue_node *node;
++
++		for (node = timerqueue_getnext(&base->active); node;
++		     node = timerqueue_iterate_next(node)) {
++			struct hrtimer *timer = container_of(node, struct hrtimer, node);
++			ktime_t expires;
++
++			if (!timer->is_tt_sync)
++				continue;
++			expires = ktime_sub(hrtimer_get_expires(timer), base->offset);
++			if (expires < next)
++				next = expires;
++		}
++	}
++	raw_spin_unlock_irqrestore(&cpu_base->lock, flags);
++	if (next < 0)
++		return 0;
++	if (next == KTIME_MAX)
++		return (1ULL << 63) - 1;
++	return ktime_to_ns(next);
++}
++EXPORT_SYMBOL_GPL(uml_tt_next_sync_expiry);
++
+ static enum hrtimer_restart hrtimer_wakeup(struct hrtimer *timer)
+ {
+ 	struct hrtimer_sleeper *t =
+@@ -2093,6 +2126,11 @@
+ {
+ 	struct restart_block *restart;
+ 
++	/* A blocking nanosleep is a fast-forward cut. Poll/epoll timeouts use
++	 * the same sleeper callback but are not marked, so they coalesce.
++	 */
++	t->timer.is_tt_sync = true;
++
+ 	do {
+ 	set_current_state(TASK_INTERRUPTIBLE|TASK_FREEZABLE);
+ 	hrtimer_sleeper_start_expires(t, mode);
+--- a/kernel/time/hrtimer.c
++++ b/kernel/time/hrtimer.c
+@@ -2170,1 +2170,2 @@
+ 	hrtimer_setup_sleeper_on_stack(&t, restart->nanosleep.clockid, HRTIMER_MODE_ABS);
++	t.timer.is_tt_sync = true;
+--- a/kernel/time/sleep_timeout.c
++++ b/kernel/time/sleep_timeout.c
+@@ -186,8 +186,9 @@
+  * Details are explained in schedule_hrtimeout_range() function description as
+  * this function is commonly used.
+  */
+-int __sched schedule_hrtimeout_range_clock(ktime_t *expires, u64 delta,
+-					   const enum hrtimer_mode mode, clockid_t clock_id)
++static int __sched __schedule_hrtimeout(ktime_t *expires, u64 delta,
++					const enum hrtimer_mode mode, clockid_t clock_id,
++					bool sync)
+ {
+ 	struct hrtimer_sleeper t;
+ 
+@@ -209,6 +210,7 @@
+ 	}
+ 
+ 	hrtimer_setup_sleeper_on_stack(&t, clock_id, mode);
++	t.timer.is_tt_sync = sync;
+ 	hrtimer_set_expires_range_ns(&t.timer, *expires, delta);
+ 	hrtimer_sleeper_start_expires(&t, mode);
+ 
+@@ -222,8 +224,24 @@
+ 
+ 	return !t.task ? 0 : -EINTR;
+ }
++
++int __sched schedule_hrtimeout_range_clock(ktime_t *expires, u64 delta,
++					   const enum hrtimer_mode mode, clockid_t clock_id)
++{
++	return __schedule_hrtimeout(expires, delta, mode, clock_id, false);
++}
+ EXPORT_SYMBOL_GPL(schedule_hrtimeout_range_clock);
+ 
++/*
++ * A poll/select that registered no file is only a timer, like nanosleep.
++ * Its deadline is a fast-forward cut; waits on files keep coalescing.
++ */
++int __sched schedule_hrtimeout_range_sync(ktime_t *expires, u64 delta,
++					  const enum hrtimer_mode mode)
++{
++	return __schedule_hrtimeout(expires, delta, mode, CLOCK_MONOTONIC, true);
++}
++
+ /**
+  * schedule_hrtimeout_range - sleep until timeout
+  * @expires:	timeout value (ktime_t)
+--- a/fs/select.c
++++ b/fs/select.c
+@@ -252,7 +252,11 @@
+ 	int rc = -EINTR;
++	unsigned int sources;
+ 
+ 	set_current_state(state);
++	sources = uml_tt_poll_sources(pwq);
+ 	if (!pwq->triggered)
+-		rc = uml_tt_wait(uml_tt_poll_sources(pwq),
+-			schedule_hrtimeout_range(expires, slack, HRTIMER_MODE_ABS));
++		rc = uml_tt_wait(sources,
++			sources & (UML_TT_UNKNOWN | UML_TT_EXTERNAL) ?
++				schedule_hrtimeout_range(expires, slack, HRTIMER_MODE_ABS) :
++				schedule_hrtimeout_range_sync(expires, slack, HRTIMER_MODE_ABS));
+ 	__set_current_state(TASK_RUNNING);
+--- a/fs/eventpoll.c
++++ b/fs/eventpoll.c
+@@ -2134,4 +2134,8 @@ static int ep_poll(struct eventpoll *ep,
+-		if (!eavail)
++		if (!eavail) {
++			unsigned int sources = uml_tt_epoll_sources(ep);
+ 			timed_out = !ep_schedule_timeout(to) ||
+-				!uml_tt_wait(uml_tt_epoll_sources(ep),
+-					schedule_hrtimeout_range(to, slack, HRTIMER_MODE_ABS));
++				!uml_tt_wait(sources,
++					sources & (UML_TT_UNKNOWN | UML_TT_EXTERNAL) ?
++					schedule_hrtimeout_range(to, slack, HRTIMER_MODE_ABS) :
++					schedule_hrtimeout_range_sync(to, slack, HRTIMER_MODE_ABS));
++		}
+ 		__set_current_state(TASK_RUNNING);
+--- a/fs/timerfd.c
++++ b/fs/timerfd.c
+@@ -207,6 +207,7 @@
+ 			   timerfd_alarmproc);
+ 	} else {
+ 		hrtimer_setup(&ctx->t.tmr, timerfd_tmrproc, clockid, htmode);
++		ctx->t.tmr.is_tt_sync = true;
+ 		hrtimer_set_expires(&ctx->t.tmr, texp);
+ 	}
+ 
+--- a/kernel/time/posix-timers.c
++++ b/kernel/time/posix-timers.c
+@@ -459,6 +459,7 @@
+ static int common_timer_create(struct k_itimer *new_timer)
+ {
+ 	hrtimer_setup(&new_timer->it.real.timer, posix_timer_fn, new_timer->it_clock, 0);
++	new_timer->it.real.timer.is_tt_sync = true;
+ 	return 0;
+ }
+ 
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -15,6 +15,7 @@
+ #include <linux/inetdevice.h>
+ #include <net/ipv6.h>
+ #include <linux/clockchips.h>
++#include <linux/hrtimer.h>
+ #include <linux/init.h>
+ #include <linux/interrupt.h>
+ #include <linux/jiffies.h>
+@@ -544,6 +545,21 @@
+ 					list);
+ }
+ 
++/* An idle cut may pass queued ticks and poll timeouts; a later GET or RUN
++ * then moves the clock beyond them. They are due now, never a request for
++ * time the controller has already admitted. The overdue prefix stays sorted.
++ */
++static void time_travel_clamp_overdue(void)
++{
++	struct time_travel_event *tmp;
++
++	list_for_each_entry(tmp, &time_travel_events, list) {
++		if (tmp->time >= time_travel_time)
++			break;
++		tmp->time = time_travel_time;
++	}
++}
++
+ static void __time_travel_add_event(struct time_travel_event *e,
+ 				    unsigned long long time)
+ {
+@@ -555,9 +571,10 @@
+ 		return;
+ 
+ 	e->pending = true;
+-	e->time = time;
++	e->time = time < time_travel_time ? time_travel_time : time;
+ 
+ 	local_irq_save(flags);
++	time_travel_clamp_overdue();
+ 	list_for_each_entry(tmp, &time_travel_events, list) {
+ 		/*
+ 		 * Add the new entry before one with higher time,
+@@ -676,6 +693,21 @@
+ 	return true;
+ }
+ 
++static void time_travel_expire_due_events(void)
++{
++	struct time_travel_event *event;
++
++	/* One delivery at the granted instant. Periodic timers advance with
++	 * their overrun count instead of one external stop per interval.
++	 */
++	while ((event = time_travel_first_event()) && !event->onstack &&
++	       event->time <= time_travel_time) {
++		if (!time_travel_del_event(event))
++			break;
++		time_travel_deliver_event(event);
++	}
++}
++
+ static void time_travel_update_time(unsigned long long next, bool idle)
+ {
+ 	struct time_travel_event ne = {
+@@ -683,11 +715,31 @@
+ 	};
+ 	struct time_travel_event *e;
+ 	bool finished = idle;
++	unsigned long long sync;
++
++	/* Idle ext-cpu with a future nanosleep/timerfd/POSIX timer: one stop
++	 * at that timer. Ticks and poll timeouts stay armed and fire once on
++	 * arrival. No such timer, or any external/unknown wait, keeps the
++	 * per-event walk so a lone poll can still time out.
++	 */
++	if (idle && time_travel_external_cpu &&
++	    !atomic_read(&tt_external_waiters) &&
++	    !atomic_read(&tt_unknown_waiters)) {
++		sync = uml_tt_next_sync_expiry();
++		if (sync > next)
++			sync = next;
++		if (sync > time_travel_time && sync < S64_MAX) {
++			__time_travel_update_time(sync, true);
++			time_travel_expire_due_events();
++			return;
++		}
++	}
+ 
+ 	/* add it without a handler - we deal with that specifically below */
+ 	__time_travel_add_event(&ne, next);
+ 
+ 	do {
++		time_travel_clamp_overdue();
+ 		e = time_travel_first_event();
+ 
+ 		BUG_ON(!e);

@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "version": "1.0.0",
+  "engines": {
+    "node": "22.23.2"
+  },
+  "name": "harbor-openclaw-runtime",
+  "dependencies": {
+    "openclaw": "2026.4.15"
+  }
+}

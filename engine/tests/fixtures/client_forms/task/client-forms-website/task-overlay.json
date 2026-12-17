@@ -1,0 +1,14 @@
+{
+  "schema_id": "lifeworld.world-overlay",
+  "engine_version": "lifeworld-v2.7",
+  "overlay_id": "task:client-forms-website",
+  "scope": "task",
+  "default_provenance": {
+    "source_id": "task:client-forms-website",
+    "data_mode": "synthetic",
+    "method": "authored-source-design",
+    "confidence": 1.0
+  },
+  "operations": [],
+  "scenario_premise": null
+}

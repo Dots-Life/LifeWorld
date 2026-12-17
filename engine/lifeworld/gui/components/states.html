@@ -1,0 +1,6 @@
+{% macro message(view, empty=false, empty_text='当前没有记录') -%}
+{% if view.state == 'error' %}<div class="notice error" role="alert">{{ view.result.error }}</div>
+{% elif empty %}<div class="empty" role="status">{{ empty_text }}</div>{% endif %}
+{%- endmacro %}
+{% macro status(value, labels) -%}<span class="status" data-status="{{ value }}">{{ labels.get(value, value) }}</span>{%- endmacro %}
+{% macro money(amount, currency='CNY') -%}<span class="money">{{ '¥' if currency == 'CNY' else currency }}{{ '%.2f' | format(amount) }}</span>{%- endmacro %}

@@ -1,0 +1,34 @@
+version = "1.1"
+
+[task]
+name = "lifeworld/{id}"
+description = "{title}"
+
+[metadata]
+category = "life_agent"
+
+[agent]
+timeout_sec = 3600
+user = "user"
+
+[verifier]
+timeout_sec = 600
+
+[environment]
+build_timeout_sec = 1800
+cpus = 4
+memory_mb = 8192
+storage_mb = 40960
+allow_internet = false
+
+[environment.env]
+# Consumed only by the isolated Engine Pod. LifeWorldCuaEnvironment removes
+# these values from the Agent process environment before Agent setup.
+LIFEWORLD_SEED = "{seed}"
+LIFEWORLD_TIME_RATE = "1.0"
+
+[[environment.mcp_servers]]
+name = "cua-desktop"
+transport = "stdio"
+command = "/usr/local/bin/xdg-desktop-bridge"
+args = []

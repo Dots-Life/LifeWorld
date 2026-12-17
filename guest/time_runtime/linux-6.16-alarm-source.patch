@@ -1,0 +1,179 @@
+--- a/arch/um/os-Linux/signal.c
++++ b/arch/um/os-Linux/signal.c
+@@ -68,12 +68,24 @@
+ #define SIGCHLD_BIT 2
+ #define SIGCHLD_MASK (1 << SIGCHLD_BIT)
+ 
++/* Preserve the source of an alarm even when its mcontext is unavailable. */
++#define VIRTUAL_ALARM_MASK (1 << 3)
++
+ int signals_enabled;
+ #if IS_ENABLED(CONFIG_UML_TIME_TRAVEL_SUPPORT)
+ static int signals_blocked, signals_blocked_pending;
+ #endif
+ static unsigned int signals_pending;
+ static unsigned int signals_active = 0;
++
++static unsigned int timer_alarms_blocked(void)
++{
++	/* A granted virtual tick must run inside a real alarm's World/IRQ drain.
++	 * A new real alarm must wait for either active timer handler to return. */
++	if (signals_active & VIRTUAL_ALARM_MASK)
++		return SIGALRM_MASK | VIRTUAL_ALARM_MASK;
++	return signals_active & SIGALRM_MASK;
++}
+ 
+ static void sig_handler(int sig, struct siginfo *si, mcontext_t *mc)
+ {
+@@ -102,12 +114,12 @@
+ 		if (time_travel_mode == TT_MODE_EXTERNAL)
+ 			sigio_run_timetravel_handlers();
+ 		else
+-			signals_pending |= SIGIO_MASK;
++			__atomic_fetch_or(&signals_pending, SIGIO_MASK, __ATOMIC_SEQ_CST);
+ 		return;
+ 	}
+ 
+ 	if (!enabled && (sig == SIGCHLD)) {
+-		signals_pending |= SIGCHLD_MASK;
++		__atomic_fetch_or(&signals_pending, SIGCHLD_MASK, __ATOMIC_SEQ_CST);
+ 		return;
+ 	}
+ 
+@@ -118,41 +130,42 @@
+ 	um_set_signals_trace(enabled);
+ }
+ 
+-static void timer_real_alarm_handler(mcontext_t *mc)
++static void timer_real_alarm_handler(int sig, mcontext_t *mc)
+ {
+ 	struct uml_pt_regs regs;
++	unsigned int mask = sig == SIGALRM ? SIGALRM_MASK : VIRTUAL_ALARM_MASK;
+ 
+ 	if (mc != NULL)
+ 		get_regs_from_mc(&regs, mc);
+ 	else
+ 		memset(&regs, 0, sizeof(regs));
+-	/* A NULL context is an internally delivered virtual timer tick. */
+-	timer_handler(mc ? SIGALRM : 0, NULL, &regs);
++	/* Deferred host signals also have a NULL context. Only an explicitly
++	 * real alarm may request World time; virtual ticks are already granted. */
++	signals_active |= mask;
++	timer_handler(sig, NULL, &regs);
++	signals_active &= ~mask;
+ }
+ 
+ static void timer_alarm_handler(int sig, struct siginfo *unused_si, mcontext_t *mc)
+ {
+ 	int enabled;
++	unsigned int mask = sig == SIGALRM ? SIGALRM_MASK : VIRTUAL_ALARM_MASK;
+ 
+ 	enabled = signals_enabled;
+-	if (!signals_enabled) {
+-		signals_pending |= SIGALRM_MASK;
++	if (!signals_enabled || (timer_alarms_blocked() & mask)) {
++		__atomic_fetch_or(&signals_pending, mask, __ATOMIC_SEQ_CST);
+ 		return;
+ 	}
+ 
+ 	block_signals_trace();
+ 
+-	signals_active |= SIGALRM_MASK;
+-
+-	timer_real_alarm_handler(mc);
+-
+-	signals_active &= ~SIGALRM_MASK;
++	timer_real_alarm_handler(sig, mc);
+ 
+ 	um_set_signals_trace(enabled);
+ }
+ 
+ void deliver_alarm(void) {
+-    timer_alarm_handler(SIGALRM, NULL, NULL);
++    timer_alarm_handler(0, NULL, NULL);
+ }
+ 
+ void timer_set_signal_handler(void)
+@@ -285,19 +298,16 @@
+ 	 */
+ 	while (1) {
+ 		/*
+-		 * Save and reset save_pending after enabling signals.  This
+-		 * way, signals_pending won't be changed while we're reading it.
+-		 *
+-		 * Setting signals_enabled and reading signals_pending must
+-		 * happen in this order, so have the barrier here.
++		 * Snapshot and clear atomically: a host alarm can still be queued
++		 * while another timer handler is active. Separate load/store would
++		 * erase an alarm arriving between those operations.
+ 		 */
+ 		barrier();
+ 
+-		save_pending = signals_pending;
++		save_pending = __atomic_exchange_n(&signals_pending, 0, __ATOMIC_SEQ_CST);
+ 		if (save_pending == 0)
+ 			return;
+ 
+-		signals_pending = 0;
+ 
+ 		/*
+ 		 * We have pending interrupts, so disable signals, as the
+@@ -329,12 +339,24 @@
+ 
+ 		/* Do not reenter the handler */
+ 
+-		if ((save_pending & SIGALRM_MASK) && (!(signals_active & SIGALRM_MASK)))
+-			timer_real_alarm_handler(NULL);
++		if (save_pending & VIRTUAL_ALARM_MASK) {
++			if (timer_alarms_blocked() & VIRTUAL_ALARM_MASK)
++				__atomic_fetch_or(&signals_pending, VIRTUAL_ALARM_MASK, __ATOMIC_SEQ_CST);
++			else
++				timer_real_alarm_handler(0, NULL);
++		}
++		if (save_pending & SIGALRM_MASK) {
++			if (timer_alarms_blocked() & SIGALRM_MASK)
++				__atomic_fetch_or(&signals_pending, SIGALRM_MASK, __ATOMIC_SEQ_CST);
++			else
++				timer_real_alarm_handler(SIGALRM, NULL);
++		}
+ 
+ 		/* Rerun the loop only if there is still pending SIGIO and not in TIMER handler */
+ 
+-		if (!(signals_pending & SIGIO_MASK) && (signals_active & SIGALRM_MASK))
++		if ((signals_active & (SIGALRM_MASK | VIRTUAL_ALARM_MASK)) &&
++		    !(__atomic_load_n(&signals_pending, __ATOMIC_SEQ_CST) &
++		      ~timer_alarms_blocked()))
+ 			return;
+ 
+ 		/* Re-enable signals and trace that we're doing so. */
+@@ -375,19 +397,8 @@
+ #if IS_ENABLED(CONFIG_UML_TIME_TRAVEL_SUPPORT)
+ void mark_sigio_pending(void)
+ {
+-	/*
+-	 * It would seem that this should be atomic so
+-	 * it isn't a read-modify-write with a signal
+-	 * that could happen in the middle, losing the
+-	 * value set by the signal.
+-	 *
+-	 * However, this function is only called when in
+-	 * time-travel=ext simulation mode, in which case
+-	 * the only signal ever pending is SIGIO, which
+-	 * is blocked while this can be called, and the
+-	 * timer signal (SIGALRM) cannot happen.
+-	 */
+-	signals_pending |= SIGIO_MASK;
++	/* ext-cpu permits a real host alarm alongside time-aware SIGIO. */
++	__atomic_fetch_or(&signals_pending, SIGIO_MASK, __ATOMIC_SEQ_CST);
+ }
+ 
+ void block_signals_hard(void)
+@@ -431,7 +442,7 @@
+ 	while (__atomic_load_n(&signals_blocked_pending, __ATOMIC_SEQ_CST)) {
+ 		if (signals_enabled) {
+ 			/* signals are enabled so we can touch this */
+-			signals_pending |= SIGIO_MASK;
++			__atomic_fetch_or(&signals_pending, SIGIO_MASK, __ATOMIC_SEQ_CST);
+ 			/*
+ 			 * this is a bit inefficient, but that's
+ 			 * not really important

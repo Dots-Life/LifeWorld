@@ -1,0 +1,5 @@
+openhands-sdk==1.49.2
+openhands-tools==1.49.2
+# Match the SDK's upstream v1.49.2 uv.lock. Newer LiteLLM cache aliases can
+# leave model_fields_set pointing to a deleted optional usage attribute.
+litellm==1.93.0

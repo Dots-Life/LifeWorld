@@ -1,0 +1,63 @@
+LifeWorld
+Copyright 2026 the LifeWorld authors.
+
+Unless explicitly carved out below, original code in this repository is licensed
+under the Apache License, Version 2.0 (see LICENSE).
+
+================================================================================
+GPL-2.0-only Kernel Patch Carve-Out (NOT Apache License 2.0)
+================================================================================
+
+* guest/time_runtime/linux-6.16-*.patch
+  (including linux-6.16-controlled-gateway.patch and linux-6.16-cpuinfo-realism.patch)
+  Derived from and targeting the Linux 6.16 kernel (User-Mode Linux / UML).
+  This patch file is licensed strictly under the GNU General Public License,
+  version 2 only (GPL-2.0-only), and is NOT licensed under Apache License 2.0.
+  Any prebuilt guest runtime bundle redistributing a compiled Linux 6.16 UML
+  kernel binary built with this patch must accompany or offer the Corresponding
+  Complete Source (CCS) under GPL-2.0-only (upstream Linux 6.16 source tree,
+  this patch, exact .config, and build instructions).
+
+================================================================================
+Third-Party Repository Components & Guest Runtime Dependencies
+================================================================================
+
+* harbor/  -- a fork of Harbor (https://github.com/harbor-framework/harbor),
+  Apache License 2.0. Copyright the Harbor authors. Modified: LifeWorld
+  environments, native agent adapters, controller-side evaluation.
+* litellm/ -- a fork of LiteLLM (https://github.com/BerriAI/litellm), MIT License
+  (see litellm/LICENSE). Copyright BerriAI. Modified: Responses namespace-tool
+  bridge, tool-identity repair, streaming tool-call fixes and router retry
+  behaviour used by the local model gateway. The upstream "enterprise/"
+  directory is not included.
+* Python packages installed at build time (see harbor/pyproject.toml), and the
+  base images python:3.13.7-slim-bookworm, nginx:1.27-alpine, and ubuntu:22.04,
+  each under its own license.
+* Guest desktop browser: Publicly redistributable guest runtime bundles must use
+  open-source Chromium (BSD-3-Clause). Proprietary Google Chrome
+  (google-chrome-stable) is NOT redistributable and may only be installed in
+  private, local-only builds with explicit opt-in (--allow-proprietary-browser).
+
+================================================================================
+External Simulated Web Application Environments (Separate Asset Packages)
+================================================================================
+
+The LifeWorld simulated web environment packages (lifeworld-en-compliance and
+opensource-compliance) incorporate and fictionalize code adapted from:
+
+* WebsiteBench (https://github.com/TIGER-AI-Lab/WebsiteBench) -- Apache-2.0
+* OSWorld / OSWorld-V2 (https://github.com/xlang-ai/OSWorld-V2) -- Apache-2.0
+* Excalidraw (https://github.com/excalidraw/excalidraw) -- MIT
+* Open-source webfonts under SIL Open Font License 1.1 (Liberation, Inter,
+  Noto, Roboto, etc.)
+* WebHarbor (https://github.com/aiming-lab/WebHarbor) -- adapted and migrated
+  for LifeWorld's isolated app-kernel architecture with systematic
+  fictionalization/de-branding, SIL OFL 1.1 webfonts, synthetic media/PDF
+  replacement, and explicit upstream attribution. As of 2026-12-14, the
+  upstream repository has not yet published a formal LICENSE file and states
+  non-commercial research-use intent (GitHub Issue #356); these adapted
+  environment packages are separated from the Apache-2.0 engine code and
+  provided strictly for non-commercial technical evaluation with full upstream
+  attribution.
+
+See THIRD_PARTY_LICENSES.md for the full license inventory and compliance checklist.

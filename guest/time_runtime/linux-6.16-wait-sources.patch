@@ -1,0 +1,786 @@
+--- /dev/null
++++ b/include/linux/um_time_source.h
+@@ -0,0 +1,55 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++#ifndef _LINUX_UM_TIME_SOURCE_H
++#define _LINUX_UM_TIME_SOURCE_H
++#include <linux/sched.h>
++#include <linux/fs.h>
++
++/* A wait source belongs to the object implementation, never a userspace label.
++ * Linux continues to own all run queues, wait queues and task identities. */
++#define UML_TT_CONTROLLED 0U
++#define UML_TT_UNKNOWN 1U
++#define UML_TT_EXTERNAL 2U
++
++#ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
++void uml_tt_block(struct task_struct *task);
++void uml_tt_wake(struct task_struct *task);
++unsigned int uml_tt_socket_source(struct file *file);
++static inline unsigned int uml_tt_controlled_file(struct file *file) { return 0; }
++#define UML_TT_FILE_SOURCE(fn) .time_wait_source = fn,
++static inline unsigned int uml_tt_file_source(struct file *file)
++{
++ return file->f_op->time_wait_source ? file->f_op->time_wait_source(file) : UML_TT_UNKNOWN;
++}
++static inline unsigned int uml_tt_enter(unsigned int source)
++{
++ unsigned int previous = current->tt_wait_source;
++ current->tt_wait_source = source;
++ return previous;
++}
++static inline void uml_tt_leave(unsigned int previous) { current->tt_wait_source = previous; }
++static inline void uml_tt_fork(struct task_struct *task)
++{
++ task->tt_wait_source = UML_TT_UNKNOWN;
++ task->tt_blocked_source = 0;
++}
++#else
++#define UML_TT_FILE_SOURCE(fn)
++static inline unsigned int uml_tt_socket_source(struct file *file) { return 0; }
++static inline void uml_tt_block(struct task_struct *task) {}
++static inline void uml_tt_wake(struct task_struct *task) {}
++static inline void uml_tt_fork(struct task_struct *task) {}
++static inline unsigned int uml_tt_file_source(struct file *file) { return 0; }
++static inline unsigned int uml_tt_enter(unsigned int source) { return 0; }
++static inline void uml_tt_leave(unsigned int previous) {}
++#endif
++#define uml_tt_wait(source, expression) ({ \
++ unsigned int __tt_previous = uml_tt_enter(source); \
++ typeof(expression) __tt_result = (expression); \
++ uml_tt_leave(__tt_previous); __tt_result; })
++static inline void uml_tt_schedule(void)
++{
++ unsigned int previous = uml_tt_enter(UML_TT_CONTROLLED);
++ schedule();
++ uml_tt_leave(previous);
++}
++#endif
+--- a/include/linux/sched.h
++++ b/include/linux/sched.h
+@@ -818,6 +818,10 @@
+ 	struct thread_info		thread_info;
+ #endif
+ 	unsigned int			__state;
++#ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
++	unsigned int tt_wait_source;
++	unsigned int tt_blocked_source;
++#endif
+ 
+ 	/* saved state for "spinlock sleepers" */
+ 	unsigned int			saved_state;
+--- a/include/linux/fs.h
++++ b/include/linux/fs.h
+@@ -2149,6 +2149,9 @@
+ typedef unsigned int __bitwise fop_flags_t;
+ 
+ struct file_operations {
++#ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
++	unsigned int (*time_wait_source)(struct file *);
++#endif
+ 	struct module *owner;
+ 	fop_flags_t fop_flags;
+ 	loff_t (*llseek) (struct file *, loff_t, int);
+--- a/kernel/sched/core.c
++++ b/kernel/sched/core.c
+@@ -7,6 +7,7 @@
+  *  Copyright (C) 1991-2002  Linus Torvalds
+  *  Copyright (C) 1998-2024  Ingo Molnar, Red Hat
+  */
++#include <linux/um_time_source.h>
+ #include <linux/highmem.h>
+ #include <linux/hrtimer_api.h>
+ #include <linux/ktime_api.h>
+@@ -3712,6 +3713,7 @@
+  */
+ static inline void ttwu_do_wakeup(struct task_struct *p)
+ {
++	uml_tt_wake(p);
+ 	WRITE_ONCE(p->__state, TASK_RUNNING);
+ 	trace_sched_wakeup(p);
+ }
+@@ -4791,6 +4793,7 @@
+ #if defined(CONFIG_SMP)
+ 	p->on_cpu = 0;
+ #endif
++	uml_tt_fork(p);
+ 	init_task_preempt_count(p);
+ #ifdef CONFIG_SMP
+ 	plist_node_init(&p->pushable_tasks, MAX_PRIO);
+@@ -6616,6 +6619,7 @@
+ 	 *
+ 	 * After this, schedule() must not care about p->state any more.
+ 	 */
++	uml_tt_block(p);
+ 	block_task(rq, p, flags);
+ 	return true;
+ }
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -7,6 +7,12 @@
+  * Copyright (C) 2019 Intel Corporation
+  */
+ 
++#include <linux/um_time_source.h>
++#include <linux/atomic.h>
++#include <linux/net.h>
++#include <net/sock.h>
++#include <net/inet_sock.h>
++#include <net/ipv6.h>
+ #include <linux/clockchips.h>
+ #include <linux/init.h>
+ #include <linux/interrupt.h>
+@@ -30,6 +36,51 @@
+ enum time_travel_mode time_travel_mode;
+ EXPORT_SYMBOL_GPL(time_travel_mode);
+ 
++
++/* Source counters change only at actual scheduler block/wake boundaries. */
++static atomic_t tt_unknown_waiters = ATOMIC_INIT(0);
++static atomic_t tt_external_waiters = ATOMIC_INIT(0);
++void uml_tt_block(struct task_struct *task)
++{
++ unsigned int source;
++ if (!task->mm || READ_ONCE(task->__state) == TASK_DEAD)
++  return;
++ WARN_ON_ONCE(task->tt_blocked_source);
++ source = task->tt_wait_source;
++ task->tt_blocked_source = source;
++ if (source & UML_TT_UNKNOWN) atomic_inc(&tt_unknown_waiters);
++ if (source & UML_TT_EXTERNAL) atomic_inc(&tt_external_waiters);
++}
++void uml_tt_wake(struct task_struct *task)
++{
++ unsigned int source = task->tt_blocked_source;
++ task->tt_blocked_source = 0;
++ if (source & UML_TT_UNKNOWN) atomic_dec(&tt_unknown_waiters);
++ if (source & UML_TT_EXTERNAL) atomic_dec(&tt_external_waiters);
++}
++unsigned int uml_tt_socket_source(struct file *file)
++{
++ struct socket *socket;
++ struct sock *sk;
++ if (!file) return UML_TT_UNKNOWN;
++ socket = file->private_data;
++ sk = socket->sk;
++ if (!sk) return UML_TT_UNKNOWN;
++ if (sk->sk_family == AF_UNIX) return UML_TT_CONTROLLED;
++ if (sk->sk_type == SOCK_STREAM && sk->sk_state == TCP_LISTEN)
++  return UML_TT_CONTROLLED;
++ /* Loopback is entirely guest-owned. Other network paths are real external
++  * sources until a trusted device explicitly provides their ownership. */
++ if (sk->sk_family == AF_INET && ipv4_is_loopback(inet_sk(sk)->inet_daddr))
++  return UML_TT_CONTROLLED;
++ #if IS_ENABLED(CONFIG_IPV6)
++ if (sk->sk_family == AF_INET6 && ipv6_addr_loopback(&sk->sk_v6_daddr))
++  return UML_TT_CONTROLLED;
++ #endif
++ return UML_TT_EXTERNAL;
++}
++EXPORT_SYMBOL_GPL(uml_tt_socket_source);
++
+ static bool time_travel_external_cpu;
+ static bool time_travel_start_set;
+ static unsigned long long time_travel_start;
+@@ -42,6 +93,7 @@
+ static struct time_travel_event time_travel_timer_event;
+ static int time_travel_ext_fd = -1;
+ static unsigned int time_travel_ext_waiting;
++static bool time_travel_ext_idle;
+ static bool time_travel_ext_prev_request_valid;
+ static unsigned long long time_travel_ext_prev_request;
+ static unsigned long long *time_travel_ext_free_until;
+@@ -185,6 +237,13 @@
+ 		_time_travel_ext_free_until = msg->time;
+ 		break;
+ 	case UM_TIMETRAVEL_BROADCAST:
++		if (time_travel_external_cpu) {
++			/* Private parked-state fence, with no guest-visible log. */
++			resp.time = (time_travel_ext_idle ? 1 : 0) |
++				(atomic_read(&tt_external_waiters) ? 2 : 0) |
++				(atomic_read(&tt_unknown_waiters) ? 4 : 0);
++			break;
++		}
+ 		bc_message = msg->time;
+ 		time_travel_should_print_bc_msg = 1;
+ 		break;
+@@ -350,6 +409,7 @@
+ 
+ static void time_travel_ext_wait(bool idle)
+ {
++	bool previous_idle = time_travel_ext_idle;
+ 	struct um_timetravel_msg msg = {
+ 		.op = UM_TIMETRAVEL_ACK,
+ 	};
+@@ -358,8 +418,12 @@
+ 	if (!time_travel_shm)
+ 		time_travel_ext_free_until = NULL;
+ 	time_travel_ext_waiting++;
+-
+-	time_travel_ext_req(UM_TIMETRAVEL_WAIT, -1);
++	time_travel_ext_idle = idle;
++
++	time_travel_ext_req(UM_TIMETRAVEL_WAIT,
++		(idle ? 1 : 0) |
++		(atomic_read(&tt_external_waiters) ? 2 : 0) |
++		(atomic_read(&tt_unknown_waiters) ? 4 : 0));
+ 
+ 	/*
+ 	 * Here we are deep in the idle loop, so we have to break out of the
+@@ -372,6 +436,7 @@
+ 		time_travel_handle_message(&msg, idle ? TTMH_IDLE : TTMH_POLL);
+ 
+ 	time_travel_ext_waiting--;
++	time_travel_ext_idle = previous_idle;
+ 
+ 	/* we might request more stuff while polling - reset when we run */
+ 	time_travel_ext_prev_request_valid = false;
+@@ -903,7 +968,11 @@
+ 		 * "what do I do next" and onstack event we use to know when
+ 		 * to return from time_travel_update_time().
+ 		 */
+-		if (!irqs_disabled() && !in_interrupt() && !in_softirq() &&
++		/* ext-cpu has real CPU alarms, so read-only clock access needs
++		 * no artificial 256ns scheduling operation. Keep this workaround
++		 * only for the upstream modes without that CPU progress source. */
++		if (!time_travel_external_cpu &&
++		    !irqs_disabled() && !in_interrupt() && !in_softirq() &&
+ 		    !time_travel_ext_waiting)
+ 			time_travel_update_time_rel(TIMER_MULTIPLIER);
+ 		return time_travel_time / TIMER_MULTIPLIER;
+@@ -985,8 +1054,8 @@
+ 	if (strncmp(str, "=ext-cpu:", 9) == 0) {
+ 		time_travel_external_cpu = true;
+ 		time_travel_mode = TT_MODE_EXTERNAL;
+-		timer_clockevent.name = "time-travel-timer-external-cpu";
+-		timer_clocksource.name = "time-travel-clock-external-cpu";
++		timer_clockevent.name = "uml-external-timer";
++		timer_clocksource.name = "uml-external-clock";
+ 		return time_travel_connect_external(str + 9);
+ 	}
+ 
+--- a/kernel/time/hrtimer.c
++++ b/kernel/time/hrtimer.c
+@@ -22,6 +22,7 @@
+  *	et. al.
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/cpu.h>
+ #include <linux/export.h>
+ #include <linux/percpu.h>
+@@ -2097,7 +2098,7 @@
+ 		hrtimer_sleeper_start_expires(t, mode);
+ 
+ 		if (likely(t->task))
+-			schedule();
++			uml_tt_schedule();
+ 
+ 		hrtimer_cancel(&t->timer);
+ 		mode = HRTIMER_MODE_ABS;
+--- a/kernel/futex/waitwake.c
++++ b/kernel/futex/waitwake.c
+@@ -1,5 +1,6 @@
+ // SPDX-License-Identifier: GPL-2.0-or-later
+ 
++#include <linux/um_time_source.h>
+ #include <linux/plist.h>
+ #include <linux/sched/task.h>
+ #include <linux/sched/signal.h>
+@@ -355,7 +356,7 @@
+ 		 * is no timeout, or if it has yet to expire.
+ 		 */
+ 		if (!timeout || timeout->task)
+-			schedule();
++			uml_tt_schedule();
+ 	}
+ 	__set_current_state(TASK_RUNNING);
+ }
+@@ -516,7 +517,7 @@
+ 			return;
+ 	}
+ 
+-	schedule();
++	uml_tt_schedule();
+ }
+ 
+ /**
+--- a/kernel/exit.c
++++ b/kernel/exit.c
+@@ -5,6 +5,7 @@
+  *  Copyright (C) 1991, 1992  Linus Torvalds
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/mm.h>
+ #include <linux/slab.h>
+ #include <linux/sched/autogroup.h>
+@@ -1711,7 +1712,7 @@
+ 			break;
+ 		if (signal_pending(current))
+ 			break;
+-		schedule();
++		uml_tt_schedule();
+ 	} while (1);
+ 
+ 	__set_current_state(TASK_RUNNING);
+--- a/fs/eventfd.c
++++ b/fs/eventfd.c
+@@ -6,6 +6,7 @@
+  *
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/file.h>
+ #include <linux/poll.h>
+ #include <linux/init.h>
+@@ -300,6 +301,7 @@
+ #endif
+ 
+ static const struct file_operations eventfd_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ #ifdef CONFIG_PROC_FS
+ 	.show_fdinfo	= eventfd_show_fdinfo,
+ #endif
+--- a/fs/timerfd.c
++++ b/fs/timerfd.c
+@@ -9,6 +9,7 @@
+  *
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/alarmtimer.h>
+ #include <linux/file.h>
+ #include <linux/poll.h>
+@@ -383,6 +384,7 @@
+ #endif
+ 
+ static const struct file_operations timerfd_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.release	= timerfd_release,
+ 	.poll		= timerfd_poll,
+ 	.read_iter	= timerfd_read_iter,
+--- a/fs/signalfd.c
++++ b/fs/signalfd.c
+@@ -18,6 +18,7 @@
+  *      Attach to the sighand only during read() and poll().
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/file.h>
+ #include <linux/poll.h>
+ #include <linux/init.h>
+@@ -239,6 +240,7 @@
+ #endif
+ 
+ static const struct file_operations signalfd_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ #ifdef CONFIG_PROC_FS
+ 	.show_fdinfo	= signalfd_show_fdinfo,
+ #endif
+--- a/fs/pipe.c
++++ b/fs/pipe.c
+@@ -5,6 +5,7 @@
+  *  Copyright (C) 1991, 1992, 1999  Linus Torvalds
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/mm.h>
+ #include <linux/file.h>
+ #include <linux/poll.h>
+@@ -1240,6 +1241,7 @@
+ }
+ 
+ const struct file_operations pipefifo_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.open		= fifo_open,
+ 	.read_iter	= fifo_pipe_read,
+ 	.write_iter	= fifo_pipe_write,
+@@ -1251,6 +1253,7 @@
+ };
+ 
+ static const struct file_operations pipeanon_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.open		= fifo_open,
+ 	.read_iter	= anon_pipe_read,
+ 	.write_iter	= anon_pipe_write,
+--- a/net/socket.c
++++ b/net/socket.c
+@@ -52,6 +52,7 @@
+  *	Based upon Swansea University Computer Society NET3.039
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/bpf-cgroup.h>
+ #include <linux/ethtool.h>
+ #include <linux/mm.h>
+@@ -154,6 +155,7 @@
+  */
+ 
+ static const struct file_operations socket_file_ops = {
++	UML_TT_FILE_SOURCE(uml_tt_socket_source)
+ 	.owner =	THIS_MODULE,
+ 	.read_iter =	sock_read_iter,
+ 	.write_iter =	sock_write_iter,
+@@ -1036,7 +1038,7 @@
+ {
+ 	int err = security_socket_recvmsg(sock, msg, msg_data_left(msg), flags);
+ 
+-	return err ?: sock_recvmsg_nosec(sock, msg, flags);
++	return err ?: uml_tt_wait(uml_tt_socket_source(sock->file), sock_recvmsg_nosec(sock, msg, flags));
+ }
+ EXPORT_SYMBOL(sock_recvmsg);
+ 
+--- a/fs/read_write.c
++++ b/fs/read_write.c
+@@ -5,6 +5,7 @@
+  *  Copyright (C) 1991, 1992  Linus Torvalds
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/slab.h>
+ #include <linux/stat.h>
+ #include <linux/sched/xacct.h>
+@@ -567,9 +568,9 @@
+ 		count =  MAX_RW_COUNT;
+ 
+ 	if (file->f_op->read)
+-		ret = file->f_op->read(file, buf, count, pos);
++		ret = uml_tt_wait(uml_tt_file_source(file), file->f_op->read(file, buf, count, pos));
+ 	else if (file->f_op->read_iter)
+-		ret = new_sync_read(file, buf, count, pos);
++		ret = uml_tt_wait(uml_tt_file_source(file), new_sync_read(file, buf, count, pos));
+ 	else
+ 		ret = -EINVAL;
+ 	if (ret > 0) {
+@@ -681,9 +682,9 @@
+ 		count =  MAX_RW_COUNT;
+ 	file_start_write(file);
+ 	if (file->f_op->write)
+-		ret = file->f_op->write(file, buf, count, pos);
++		ret = uml_tt_wait(uml_tt_file_source(file), file->f_op->write(file, buf, count, pos));
+ 	else if (file->f_op->write_iter)
+-		ret = new_sync_write(file, buf, count, pos);
++		ret = uml_tt_wait(uml_tt_file_source(file), new_sync_write(file, buf, count, pos));
+ 	else
+ 		ret = -EINVAL;
+ 	if (ret > 0) {
+--- a/fs/select.c
++++ b/fs/select.c
+@@ -15,6 +15,7 @@
+  *     of fds to overcome nfds < 16390 descriptors limit (Tigran Aivazian).
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/compat.h>
+ #include <linux/kernel.h>
+ #include <linux/sched/signal.h>
+@@ -231,6 +232,20 @@
+ 	add_wait_queue(wait_address, &entry->wait);
+ }
+ 
++static unsigned int uml_tt_poll_sources(struct poll_wqueues *pwq)
++{
++ struct poll_table_page *page;
++ struct poll_table_entry *entry;
++ unsigned int sources = 0;
++ int i;
++ for (i = 0; i < pwq->inline_index; i++)
++  sources |= uml_tt_file_source(pwq->inline_entries[i].filp);
++ for (page = pwq->table; page; page = page->next)
++  for (entry = page->entries; entry < page->entry; entry++)
++   sources |= uml_tt_file_source(entry->filp);
++ return sources;
++}
++
+ static int poll_schedule_timeout(struct poll_wqueues *pwq, int state,
+ 			  ktime_t *expires, unsigned long slack)
+ {
+@@ -238,7 +253,8 @@
+ 
+ 	set_current_state(state);
+ 	if (!pwq->triggered)
+-		rc = schedule_hrtimeout_range(expires, slack, HRTIMER_MODE_ABS);
++		rc = uml_tt_wait(uml_tt_poll_sources(pwq),
++			schedule_hrtimeout_range(expires, slack, HRTIMER_MODE_ABS));
+ 	__set_current_state(TASK_RUNNING);
+ 
+ 	/*
+--- a/fs/eventpoll.c
++++ b/fs/eventpoll.c
+@@ -6,6 +6,7 @@
+  *  Davide Libenzi <davidel@xmailserver.org>
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/init.h>
+ #include <linux/kernel.h>
+ #include <linux/sched/signal.h>
+@@ -1092,7 +1093,28 @@
+ #endif
+ 
+ /* File callbacks that implement the eventpoll file behaviour */
++static unsigned int uml_tt_epoll_sources(struct eventpoll *ep)
++{
++ struct rb_node *node;
++ unsigned int sources = 0;
++ mutex_lock(&ep->mtx);
++ for (node = rb_first_cached(&ep->rbr); node; node = rb_next(node)) {
++  struct epitem *item = rb_entry(node, struct epitem, rbn);
++  /* Disabled one-shot interests cannot currently wake this waiter. */
++  if (item->event.events & ~EP_PRIVATE_BITS)
++   sources |= uml_tt_file_source(item->ffd.file);
++ }
++ mutex_unlock(&ep->mtx);
++ return sources;
++}
++
++static unsigned int uml_tt_epoll_file(struct file *file)
++{
++ return uml_tt_epoll_sources(file->private_data);
++}
++
+ static const struct file_operations eventpoll_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_epoll_file)
+ #ifdef CONFIG_PROC_FS
+ 	.show_fdinfo	= ep_show_fdinfo,
+ #endif
+@@ -2111,8 +2133,8 @@
+ 
+ 		if (!eavail)
+ 			timed_out = !ep_schedule_timeout(to) ||
+-				!schedule_hrtimeout_range(to, slack,
+-							  HRTIMER_MODE_ABS);
++				!uml_tt_wait(uml_tt_epoll_sources(ep),
++					schedule_hrtimeout_range(to, slack, HRTIMER_MODE_ABS));
+ 		__set_current_state(TASK_RUNNING);
+ 
+ 		/*
+@@ -2433,6 +2455,14 @@
+ 		break;
+ 	}
+ 	mutex_unlock(&ep->mtx);
++#ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
++	/* Interest changes invalidate sleeping tasks' source cuts, including
++	 * nested epoll. A spurious wake only rechecks the original interest set. */
++	if (!error) {
++		wake_up_all(&ep->wq);
++		wake_up(&ep->poll_wait);
++	}
++#endif
+ 
+ error_tgt_fput:
+ 	if (full_check) {
+--- a/fs/pidfs.c
++++ b/fs/pidfs.c
+@@ -1,4 +1,5 @@
+ // SPDX-License-Identifier: GPL-2.0
++#include <linux/um_time_source.h>
+ #include <linux/anon_inodes.h>
+ #include <linux/exportfs.h>
+ #include <linux/file.h>
+@@ -531,6 +532,7 @@
+ }
+ 
+ static const struct file_operations pidfs_file_operations = {
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.poll		= pidfd_poll,
+ #ifdef CONFIG_PROC_FS
+ 	.show_fdinfo	= pidfd_show_fdinfo,
+--- a/fs/notify/inotify/inotify_user.c
++++ b/fs/notify/inotify/inotify_user.c
+@@ -13,6 +13,7 @@
+  * inotify was largely rewriten to make use of the fsnotify infrastructure
+  */
+ 
++#include <linux/um_time_source.h>
+ #include <linux/file.h>
+ #include <linux/fs.h> /* struct inode */
+ #include <linux/fsnotify_backend.h>
+@@ -355,6 +356,7 @@
+ }
+ 
+ static const struct file_operations inotify_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.show_fdinfo	= inotify_show_fdinfo,
+ 	.poll		= inotify_poll,
+ 	.read		= inotify_read,
+--- a/arch/um/os-Linux/signal.c
++++ b/arch/um/os-Linux/signal.c
+@@ -219,6 +219,14 @@
+ 	sigaddset(&action.sa_mask, SIGIO);
+ 	sigaddset(&action.sa_mask, SIGWINCH);
+ 	sigaddset(&action.sa_mask, SIGALRM);
++#if IS_ENABLED(CONFIG_UML_TIME_TRAVEL_SUPPORT)
++	/* A real CPU tick can be parked in the external calendar. Permit only
++	 * time-aware SIGIO communication while logical IRQs remain disabled;
++	 * otherwise a device waiting for its in-band IRQ ACK deadlocks the tick.
++	 * sig_handler() defers ordinary IRQ delivery until the tick returns. */
++	if (sig == SIGALRM && time_travel_mode == TT_MODE_EXTERNAL)
++		sigdelset(&action.sa_mask, SIGIO);
++#endif
+ 
+ 	if (sig == SIGSEGV)
+ 		flags |= SA_NODEFER;
+--- a/drivers/char/virtio_console.c
++++ b/drivers/char/virtio_console.c
+@@ -4,6 +4,7 @@
+  * Copyright (C) 2009, 2010, 2011 Red Hat, Inc.
+  * Copyright (C) 2009, 2010, 2011 Amit Shah <amit.shah@redhat.com>
+  */
++#include <linux/um_time_source.h>
+ #include <linux/cdev.h>
+ #include <linux/debugfs.h>
+ #include <linux/completion.h>
+@@ -1086,6 +1087,7 @@
+  *   /dev/vport<device number>p<port number>
+  */
+ static const struct file_operations port_fops = {
++	UML_TT_FILE_SOURCE(uml_tt_controlled_file)
+ 	.owner = THIS_MODULE,
+ 	.open  = port_fops_open,
+ 	.read  = port_fops_read,
+--- a/arch/um/kernel/um_arch.c
++++ b/arch/um/kernel/um_arch.c
+@@ -40,6 +40,18 @@
+ 
+ /* Changed in add_arg and setup_arch, which run before SMP is started */
+ static char __initdata command_line[COMMAND_LINE_SIZE] = { 0 };
++/* The VMM configuration is parsed by the UML drivers, not exported as the
++ * virtual computer's boot command line. This does not replace /proc data. */
++static char __initdata guest_command_line[COMMAND_LINE_SIZE];
++
++static bool __init host_configuration(const char *arg)
++{
++	return !strncmp(arg, "time-travel", 11) ||
++	       !strncmp(arg, "virtio_uml.device=", 17) ||
++	       !strncmp(arg, "ubd", 3) ||
++	       (!strncmp(arg, "con", 3) && (arg[3] == '=' || (arg[3] >= '0' && arg[3] <= '9'))) ||
++	       (!strncmp(arg, "ssl", 3) && (arg[3] == '=' || (arg[3] >= '0' && arg[3] <= '9')));
++}
+ 
+ static void __init add_arg(char *arg)
+ {
+@@ -50,6 +62,11 @@
+ 	if (strlen(command_line) > 0)
+ 		strcat(command_line, " ");
+ 	strcat(command_line, arg);
++	if (!host_configuration(arg)) {
++		if (guest_command_line[0])
++			strlcat(guest_command_line, " ", sizeof(guest_command_line));
++		strlcat(guest_command_line, arg, sizeof(guest_command_line));
++	}
+ }
+ 
+ /*
+@@ -423,7 +440,7 @@
+ 	read_initrd();
+ 
+ 	paging_init();
+-	strscpy(boot_command_line, command_line, COMMAND_LINE_SIZE);
++	strscpy(boot_command_line, guest_command_line, COMMAND_LINE_SIZE);
+ 	*cmdline_p = command_line;
+ 	setup_hostinfo(host_info, sizeof host_info);
+ 
+--- a/arch/um/drivers/virtio_uml.c
++++ b/arch/um/drivers/virtio_uml.c
+@@ -32,6 +32,7 @@
+ #include <shared/as-layout.h>
+ #include <irq_kern.h>
+ #include <init.h>
++#include <kern.h>
+ #include <os.h>
+ #include "vhost_user.h"
+ 
+@@ -1307,7 +1308,7 @@
+ 	vu_unregister_cmdline_device(&pdata->pdev->dev, NULL);
+ }
+ 
+-static int vu_cmdline_set(const char *device, const struct kernel_param *kp)
++static int vu_cmdline_set(const char *device)
+ {
+ 	const char *ids = strchr(device, ':');
+ 	unsigned int virtio_device_id;
+@@ -1343,8 +1344,8 @@
+ 	pdata.virtio_device_id = (u32) virtio_device_id;
+ 	pdata.socket_path = socket_path;
+ 
+-	pr_info("Registering device virtio-uml.%d id=%d at %s\n",
+-		vu_cmdline_id, virtio_device_id, socket_path);
++	pr_info("Registering device virtio-uml.%d id=%d\n",
++		vu_cmdline_id, virtio_device_id);
+ 
+ 	pdev = platform_device_register_data(&vu_cmdline_parent, "virtio-uml",
+ 					     vu_cmdline_id++, &pdata,
+@@ -1364,38 +1365,26 @@
+ 	return err;
+ }
+ 
+-static int vu_cmdline_get_device(struct device *dev, void *data)
+-{
+-	struct platform_device *pdev = to_platform_device(dev);
+-	struct virtio_uml_platform_data *pdata = pdev->dev.platform_data;
+-	char *buffer = data;
+-	unsigned int len = strlen(buffer);
+-
+-	snprintf(buffer + len, PAGE_SIZE - len, "%s:%d:%d\n",
+-		 pdata->socket_path, pdata->virtio_device_id, pdev->id);
++/* Device backing paths belong to VMM configuration, not Linux userspace
++ * boot arguments or readable module parameters. Capture them before the
++ * kernel starts and register hardware at the normal driver init stage. */
++static const char *vu_boot_devices[64] __initdata;
++static unsigned vu_boot_device_count __initdata;
++
++static int __init vu_host_device_setup(char *line, int *add)
++{
++	if (vu_boot_device_count == ARRAY_SIZE(vu_boot_devices)) {
++		os_warn("Too many virtio device attachments\n");
++		exit(1);
++	}
++	vu_boot_devices[vu_boot_device_count++] = line;
++	*add = 0;
+ 	return 0;
+ }
+ 
+-static int vu_cmdline_get(char *buffer, const struct kernel_param *kp)
+-{
+-	buffer[0] = '\0';
+-	if (vu_cmdline_parent_registered)
+-		device_for_each_child(&vu_cmdline_parent, buffer,
+-				      vu_cmdline_get_device);
+-	return strlen(buffer) + 1;
+-}
+-
+-static const struct kernel_param_ops vu_cmdline_param_ops = {
+-	.set = vu_cmdline_set,
+-	.get = vu_cmdline_get,
+-};
+-
+-device_param_cb(device, &vu_cmdline_param_ops, NULL, S_IRUSR);
+-__uml_help(vu_cmdline_param_ops,
++__uml_setup("virtio_uml.device=", vu_host_device_setup,
+ "virtio_uml.device=<socket>:<virtio_id>[:<platform_id>]\n"
+-"    Configure a virtio device over a vhost-user socket.\n"
+-"    See virtio_ids.h for a list of possible virtio device id values.\n"
+-"    Optionally use a specific platform_device id.\n\n"
++"    Attach a VMM-owned vhost-user device.\n\n"
+ );
+ 
+ 
+@@ -1476,6 +1465,16 @@
+ 
+ static int __init virtio_uml_init(void)
+ {
++	unsigned i;
++	int err;
++
++	for (i = 0; i < vu_boot_device_count; i++) {
++		err = vu_cmdline_set(vu_boot_devices[i]);
++		if (err) {
++			vu_unregister_cmdline_devices();
++			return err;
++		}
++	}
+ 	return platform_driver_register(&virtio_uml_driver);
+ }
+ 

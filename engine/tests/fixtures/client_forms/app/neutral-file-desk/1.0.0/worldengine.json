@@ -1,0 +1,16 @@
+{
+  "schema_id": "lifeworld.python-package",
+  "engine_version": "lifeworld-v2.7",
+  "package_id": "neutral-file-desk",
+  "release_id": "neutral-file-desk-v1.0.0-client-forms",
+  "display_name": "文件小桌",
+  "version": "1.0.0",
+  "kind": "app",
+  "app": "app.json",
+  "app_contract": "app_contract.json",
+  "entrypoint": "we_neutral_file_desk.cabinet:create_plugin",
+  "binding": {
+    "app_id": "neutral_file_desk",
+    "resources": {}
+  }
+}

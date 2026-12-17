@@ -1,0 +1,33 @@
+{
+  "id": "openclaw-2026.4.15-targeted-cron-and-outer-completion",
+  "package_version": "2026.4.15",
+  "path": "dist/heartbeat-runner-CInrztfM.js",
+  "source_sha256": "ee4346c20557ce246b6e168a985a80c5f942c4f3a496741e050a3854a29ba000",
+  "patched_sha256": "2070f2a1330bd9a5cf81152fb96d409979f3248be357c85b24565978b178931e",
+  "replacements": [
+    {
+      "before": "if (!resolveHeartbeatIntervalMs(cfg, void 0, heartbeat)) return {",
+      "after": "if (!resolveHeartbeatIntervalMs(cfg, void 0, heartbeat) && resolveHeartbeatReasonKind(opts.reason) !== \"cron\") return {"
+    },
+    {
+      "before": "const advanceAgentSchedule = (agent, now, reason) => {",
+      "after": "const advanceAgentSchedule = (agent, now, reason) => {\n\t\tif (!agent.intervalMs) return;"
+    },
+    {
+      "before": "if (state.agents.size === 0) return {",
+      "after": "if (state.agents.size === 0 && resolveHeartbeatReasonKind(params?.reason) !== \"cron\") return {"
+    },
+    {
+      "before": "const targetAgent = state.agents.get(targetAgentId);",
+      "after": "const targetAgent = state.agents.get(targetAgentId) ?? (resolveHeartbeatReasonKind(reason) === \"cron\" ? resolveHeartbeatAgents(state.cfg).find(agent => agent.agentId === targetAgentId) : void 0);"
+    },
+    {
+      "before": "async function runHeartbeatOnce(opts) {",
+      "after": "async function observeNativeCronReply(context, options, invoke) {\n\tlet observedRunId;\n\tconst observe = event => {\n\t\ttry {\n\t\t\tglobalThis[Symbol.for(\"harbor.openclaw.nativeCronReplyObserver\")]?.({sessionKey: context.SessionKey, runId: observedRunId, ...event});\n\t\t} catch {\n\t\t\tglobalThis[Symbol.for(\"harbor.openclaw.nativeCronReplyObserverFailure\")] = true;\n\t\t}\n\t};\n\tconst observedOptions = {...options, onAgentRunStart: runId => {\n\t\toptions.onAgentRunStart?.(runId);\n\t\tobservedRunId = runId;\n\t\tobserve({phase: \"start\"});\n\t}};\n\ttry {\n\t\tconst result = await invoke(observedOptions);\n\t\tif (observedRunId) observe({phase: \"completed\", result});\n\t\treturn result;\n\t} catch (error) {\n\t\tif (observedRunId) observe({phase: \"error\", error: error instanceof Error ? error.message : String(error)});\n\t\tthrow error;\n\t}\n}\nasync function runHeartbeatOnce(opts) {"
+    },
+    {
+      "before": "const replyResult = await (opts.deps?.getReplyFromConfig ?? (await loadHeartbeatRunnerRuntime()).getReplyFromConfig)(ctx, replyOpts, cfg);",
+      "after": "const replyResult = await observeNativeCronReply(ctx, replyOpts, async options => (opts.deps?.getReplyFromConfig ?? (await loadHeartbeatRunnerRuntime()).getReplyFromConfig)(ctx, options, cfg));"
+    }
+  ]
+}

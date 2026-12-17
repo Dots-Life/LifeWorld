@@ -1,0 +1,188 @@
+{
+  "app_id": "neutral_file_desk",
+  "display_name": "文件小桌",
+  "domain": "files-desk.app",
+  "description": "上传个人文件，查看已保存文档，再保存一份副本。",
+  "operating_model": "local_personal",
+  "entrypoint": "we_neutral_file_desk.app:Application",
+  "supported_interfaces": [
+    "gui",
+    "cli"
+  ],
+  "queries": [],
+  "client": {
+    "mode": "static",
+    "delivery_variants": [
+      {
+        "id": "web-desktop",
+        "kind": "web_desktop",
+        "adapter": "gtk-webkit",
+        "target": "linux-x86_64",
+        "entrypoint": "index.html",
+        "files": [
+          "index.html",
+          "app.js",
+          "app.css",
+          "icon.svg"
+        ],
+        "dependencies": [
+          "python-3.10",
+          "gtk-3.0",
+          "webkit2-4.1"
+        ],
+        "capabilities": []
+      },
+      {
+        "id": "native",
+        "kind": "native",
+        "adapter": "python-tk",
+        "target": "linux-x86_64",
+        "entrypoint": "main.py",
+        "files": [
+          "main.py",
+          "icon.svg"
+        ],
+        "dependencies": [
+          "python-3.10",
+          "tk-8.6"
+        ],
+        "capabilities": []
+      }
+    ]
+  },
+  "assets": [
+    "app.js",
+    "app.css"
+  ],
+  "system_capabilities": [],
+  "operations": [
+    {
+      "name": "list_documents",
+      "title": "查看文档",
+      "kind": "query",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "document_id": {
+                  "type": "string"
+                },
+                "owner_ref": {
+                  "type": "string"
+                },
+                "app_id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "document_type": {
+                  "type": "string"
+                },
+                "document_handle": {
+                  "type": "string"
+                },
+                "file": {
+                  "type": "object",
+                  "properties": {
+                    "document_id": {
+                      "type": "string"
+                    },
+                    "display_name": {
+                      "type": "string"
+                    },
+                    "mime": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer"
+                    },
+                    "digest": {
+                      "type": "string"
+                    },
+                    "uploaded_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "document_id",
+                    "display_name",
+                    "mime",
+                    "size",
+                    "digest",
+                    "uploaded_at"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "document_id",
+                "owner_ref",
+                "app_id",
+                "name",
+                "document_type",
+                "document_handle",
+                "file"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "documents"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "register_document",
+      "title": "保存文件",
+      "kind": "command",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "document_handle": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "document_handle"
+        ],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "document_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "document_id"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

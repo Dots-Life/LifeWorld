@@ -1,0 +1,94 @@
+{
+  "external_driver_profiles": [
+    {
+      "schema_id": "lifeworld.external-driver.observation-profile",
+      "profile_ref": "scenario-profile:road-report-and-reopening",
+      "source_ref": "source:city-traffic-bulletin",
+      "source_name": "城市交通管理服务平台",
+      "stages": [
+        {
+          "stage_id": "report",
+          "event_type": "TrafficAccidentReported",
+          "delay_after_previous_sec": {
+            "minimum": 60,
+            "maximum": 60
+          },
+          "payload": {
+            "severity": "moderate",
+            "lane_blockage_ratio": 0.6
+          },
+          "bindings": {
+            "area": "area_ref",
+            "report_ref": "situation_ref",
+            "reported_at": "occurred_at",
+            "location_ref": "place_ref"
+          }
+        },
+        {
+          "stage_id": "inspection",
+          "event_type": "InfrastructureRepairProgressObserved",
+          "delay_after_previous_sec": {
+            "minimum": 30,
+            "maximum": 30
+          },
+          "payload": {
+            "progress_ratio": 1.0,
+            "milestone": "inspection_observed",
+            "note": "现场作业完成，正在检查；尚未确认恢复通行。"
+          },
+          "bindings": {
+            "area": "area_ref",
+            "observation_ref": "occurrence_ref",
+            "disruption_ref": "situation_ref",
+            "reported_at": "occurred_at"
+          }
+        },
+        {
+          "stage_id": "reopening",
+          "event_type": "InfrastructureRepairProgressObserved",
+          "delay_after_previous_sec": {
+            "minimum": 30,
+            "maximum": 30
+          },
+          "payload": {
+            "progress_ratio": 1.0,
+            "milestone": "access_restored",
+            "note": "现场已撤除临时封控，确认恢复通行。"
+          },
+          "bindings": {
+            "area": "area_ref",
+            "observation_ref": "occurrence_ref",
+            "disruption_ref": "situation_ref",
+            "reported_at": "occurred_at"
+          }
+        }
+      ]
+    },
+    {
+      "schema_id": "lifeworld.external-driver.observation-profile",
+      "profile_ref": "scenario-profile:service-hours-publication",
+      "source_ref": "source:civic-service-bulletin",
+      "source_name": "市政务服务中心",
+      "stages": [
+        {
+          "stage_id": "publication",
+          "event_type": "PolicyPublicationObserved",
+          "delay_after_previous_sec": {
+            "minimum": 150,
+            "maximum": 150
+          },
+          "payload": {
+            "policy_kind": "public-service-hours",
+            "title": "政务服务中心周六延时服务公告",
+            "publisher": "市政务服务中心"
+          },
+          "bindings": {
+            "jurisdiction": "area_ref",
+            "publication_ref": "occurrence_ref",
+            "published_at": "occurred_at"
+          }
+        }
+      ]
+    }
+  ]
+}

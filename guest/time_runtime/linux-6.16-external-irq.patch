@@ -1,0 +1,241 @@
+--- a/arch/um/kernel/time.c
++++ b/arch/um/kernel/time.c
+@@ -126,6 +126,7 @@
+ static struct time_travel_event time_travel_timer_event;
+ static int time_travel_ext_fd = -1;
+ static unsigned int time_travel_ext_waiting;
++static unsigned long long time_travel_run_sequence;
+ static bool time_travel_ext_idle;
+ static bool time_travel_ext_prev_request_valid;
+ static unsigned long long time_travel_ext_prev_request;
+@@ -236,7 +237,8 @@
+ }
+ 
+ static void time_travel_handle_message(struct um_timetravel_msg *msg,
+-				       enum time_travel_message_handling mode)
++				       enum time_travel_message_handling mode,
++				       unsigned long long sequence)
+ {
+ 	struct um_timetravel_msg resp = {
+ 		.op = UM_TIMETRAVEL_ACK,
+@@ -247,15 +249,18 @@
+ 	 * We can't unlock here, but interrupt signals with a timetravel_handler
+ 	 * (see um_request_irq_tt) get to the timetravel_handler anyway.
+ 	 */
+-	if (mode != TTMH_READ) {
++	if (mode == TTMH_IDLE || mode == TTMH_POLL) {
+ 		BUG_ON(mode == TTMH_IDLE && !irqs_disabled());
+-
+-		while (os_poll(1, &time_travel_ext_fd) != 0) {
+-			/* nothing */
+-		}
+-	}
+-
+-	if (unlikely(mode == TTMH_READ_START_ACK)) {
++		do {
++			/* An IRQ RPC already received and acknowledged this grant. */
++			if (sequence != time_travel_run_sequence) {
++				msg->op = UM_TIMETRAVEL_RUN;
++				return;
++			}
++			ret = os_read_after_poll(time_travel_ext_fd, msg, sizeof(*msg),
++						 &time_travel_run_sequence, sequence);
++		} while (ret == -EINTR);
++	} else if (unlikely(mode == TTMH_READ_START_ACK)) {
+ 		int fd[UM_TIMETRAVEL_SHARED_MAX_FDS];
+ 
+ 		ret = os_rcv_fd_msg(time_travel_ext_fd, fd,
+@@ -284,6 +289,7 @@
+ 		return;
+ 	case UM_TIMETRAVEL_RUN:
+ 		time_travel_set_time(msg->time);
++		time_travel_run_sequence++;
+ 		if (time_travel_shm) {
+ 			/* no request right now since we're running */
+ 			time_travel_shm_client->flags &=
+@@ -361,7 +367,7 @@
+ 		time_travel_handle_message(&msg,
+ 					   op == UM_TIMETRAVEL_START ?
+ 						TTMH_READ_START_ACK :
+-						TTMH_READ);
++						TTMH_READ, 0);
+ 
+ 	if (msg.seq != mseq)
+ 		panic("time-travel: ACK message has different seqno! op=%d, seq=%d != %d time=%lld\n",
+@@ -388,20 +394,30 @@
+ 		struct um_timetravel_msg msg;
+ 
+ 		if (ret == 1)
+-			time_travel_handle_message(&msg, TTMH_READ);
++			time_travel_handle_message(&msg, TTMH_READ, 0);
+ 	}
+ }
+ EXPORT_SYMBOL_GPL(__time_travel_wait_readable);
+ 
+ static void time_travel_ext_update_request(unsigned long long time)
+ {
++	unsigned long flags;
++
+ 	if (time_travel_mode != TT_MODE_EXTERNAL)
+ 		return;
++
++	/* Real alarms and time-aware I/O can advance the admitted cut. Keep
++	 * deadline selection and publication atomic, expiring overdue events
++	 * at the current cut instead of publishing a stale timestamp. */
++	local_irq_save(flags);
++	block_signals_hard();
++	if (time < time_travel_time)
++		time = time_travel_time;
+ 
+ 	/* asked for exactly this time previously */
+ 	if (time_travel_ext_prev_request_valid &&
+ 	    time == time_travel_ext_prev_request)
+-		return;
++		goto out;
+ 
+ 	/*
+ 	 * if we're running and are allowed to run past the request
+@@ -412,7 +428,7 @@
+ 	 */
+ 	if (!time_travel_ext_waiting && time_travel_ext_free_until &&
+ 	    time < (*time_travel_ext_free_until - time_travel_shm_offset))
+-		return;
++		goto out;
+ 
+ 	time_travel_ext_prev_request = time;
+ 	time_travel_ext_prev_request_valid = true;
+@@ -429,11 +445,14 @@
+ 			time_travel_shm_client->req_time = time;
+ 			if (time < time_travel_shm->free_until)
+ 				time_travel_shm->free_until = time;
+-			return;
++			goto out;
+ 		}
+ 	}
+ 
+ 	time_travel_ext_req(UM_TIMETRAVEL_REQUEST, time);
++out:
++	unblock_signals_hard();
++	local_irq_restore(flags);
+ }
+ 
+ void __time_travel_propagate_time(void)
+@@ -488,6 +507,7 @@
+ 
+ static void time_travel_ext_wait(bool idle)
+ {
++	unsigned long long sequence = time_travel_run_sequence;
+ 	bool previous_idle = time_travel_ext_idle;
+ 	struct um_timetravel_msg msg = {
+ 		.op = UM_TIMETRAVEL_ACK,
+@@ -511,8 +531,9 @@
+ 	 * the signal it'll call time_travel_ext_vq_notify_done() completing the
+ 	 * call.
+ 	 */
+-	while (msg.op != UM_TIMETRAVEL_RUN)
+-		time_travel_handle_message(&msg, idle ? TTMH_IDLE : TTMH_POLL);
++	while (sequence == time_travel_run_sequence)
++		time_travel_handle_message(&msg, idle ? TTMH_IDLE : TTMH_POLL,
++					   sequence);
+ 
+ 	time_travel_ext_waiting--;
+ 	time_travel_ext_idle = previous_idle;
+@@ -744,6 +765,9 @@
+ 
+ 		BUG_ON(!e);
+ 		__time_travel_update_time(e->time, idle);
++		/* A parked I/O deadline can cross another participant's RUN.
++		 * The authorized grant expires it now, never in the past. */
++		time_travel_clamp_overdue();
+ 
+ 		/* new events may have been inserted while we were waiting */
+ 		if (e == time_travel_first_event()) {
+--- a/arch/um/os-Linux/file.c
++++ b/arch/um/os-Linux/file.c
+@@ -675,6 +675,38 @@
+ 	return err;
+ }
+ 
++/* A time-aware signal handler may consume the awaited RUN while handling
++ * another RPC. ppoll atomically opens the signal window; masking across the
++ * sequence check and read prevents a missed wakeup or stealing readable data.
++ */
++int os_read_after_poll(int fd, void *buf, int len,
++		       const unsigned long long *sequence,
++		       unsigned long long expected)
++{
++	struct pollfd pfd = { .fd = fd, .events = POLLIN };
++	sigset_t mask, previous;
++	int ret;
++
++	sigemptyset(&mask);
++	sigaddset(&mask, SIGIO);
++	sigaddset(&mask, SIGALRM);
++	if (sigprocmask(SIG_BLOCK, &mask, &previous))
++		return -errno;
++	if (*sequence != expected) {
++		ret = -EINTR;
++		goto out;
++	}
++	ret = ppoll(&pfd, 1, NULL, &previous);
++	if (ret < 0)
++		ret = -errno;
++	else
++		ret = os_read_file(fd, buf, len);
++out:
++	if (sigprocmask(SIG_SETMASK, &previous, NULL))
++		return -errno;
++	return ret;
++}
++
+ int os_poll(unsigned int n, const int *fds)
+ {
+ 	/* currently need 2 FDs at most so avoid dynamic allocation */
+--- a/arch/um/include/shared/os.h
++++ b/arch/um/include/shared/os.h
+@@ -179,6 +179,9 @@
+ extern int os_sendmsg_fds(int fd, const void *buf, unsigned int len,
+ 			  const int *fds, unsigned int fds_num);
+ int os_poll(unsigned int n, const int *fds);
++int os_read_after_poll(int fd, void *buf, int len,
++		       const unsigned long long *sequence,
++		       unsigned long long expected);
+ void *os_mmap_rw_shared(int fd, size_t size);
+ void *os_mremap_rw_shared(void *old_addr, size_t old_size, size_t new_size);
+ 
+--- a/arch/um/drivers/ubd_kern.c
++++ b/arch/um/drivers/ubd_kern.c
+@@ -1104,6 +1104,22 @@
+ 
+ late_initcall(ubd_init);
+ 
++#ifdef CONFIG_UML_TIME_TRAVEL_SUPPORT
++/* Host disk completion is an event, not a reason to wait for the next
++ * guest timer. Queue its IRQ at the current authoritative World cut. The
++ * regular handler drains the completion pipe only after that cut is granted.
++ */
++static void ubd_timetravel_handler(int irq, int fd, void *dev,
++				  struct time_travel_event *event)
++{
++	if (!event->pending)
++		time_travel_add_irq_event(event);
++}
++
++#else
++#define ubd_timetravel_handler NULL
++#endif
++
+ static int __init ubd_driver_init(void)
+ {
+ 	int err;
+@@ -1121,8 +1137,8 @@
+ 		       "falling back to synchronous I/O\n", -err);
+ 		return 0;
+ 	}
+-	err = um_request_irq(UBD_IRQ, thread_fd, IRQ_READ, ubd_intr,
+-			     0, "ubd", ubd_devs);
++	err = um_request_irq_tt(UBD_IRQ, thread_fd, IRQ_READ, ubd_intr,
++				0, "ubd", ubd_devs, ubd_timetravel_handler);
+ 	if(err < 0)
+ 		printk(KERN_ERR "um_request_irq failed - errno = %d\n", -err);
+ 	return 0;

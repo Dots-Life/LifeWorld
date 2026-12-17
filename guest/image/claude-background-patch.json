@@ -1,0 +1,40 @@
+{
+  "schema_id": "lifeworld.native_claude_correction",
+  "engine_version": "lifeworld-v2.7",
+  "id": "claude-code-2.1.170-background-grep-and-atomic-cron",
+  "upstream_version": "2.1.170",
+  "upstream_binary_sha256": "849e007277a0442ab27570d3e3d6d43787507946590e8dd1947e5a39b7081f9e",
+  "replacements": [
+    {
+      "before": "IS8(K6).filter((Dq)=>IX(Dq)&&Dq.type!==\"in_process_teammate\")",
+      "after": "IS8(K6).filter(q=>IX(q)&&!NJ(q)&&(G||!sG(q)))                ",
+      "count": 1,
+      "reason": "An open streaming input keeps ordinary background Bash alive without holding the main turn busy. Other native background task types keep their existing drain behavior."
+    },
+    {
+      "before": "C8(\"info\",\"cli_message_loop_ended\"),G=!0,h.abort(),X6?.stop(),!J){if(u.inflightPromise){let aH=setTimeout((o$)=>o$?.abort(),30000,u.abortController);",
+      "after": "G=!0,h.abort(),X6?.stop(),!J&&IS8(z()).filter(sG).some(IX)&&$8(),!J){if(u.inflightPromise){let aH=setTimeout(q=>q?.abort(),30000,u.abortController); ",
+      "count": 1,
+      "reason": "If EOF arrives after a delivered turn with Bash still running, re-enter the original drain owner once so its five-second grace, notifications and cleanup remain in force. The diagnostic cli_message_loop_ended marker is removed to preserve embedded source length."
+    },
+    {
+      "before": "XU6(\"grep\",\"ugrep\",[\"-G\",\"--ignore-files\",\"--hidden\",\"-I\",...cG5.map((H)=>`--exclude-dir=${H}`)],[\"-*-filter*\",\"-*-pager*\",\"-*-view*\",\"-*-format-open*\",\"-*-config*\",\"---*\",\"-@*\",\"-*-save-config*\"])",
+      "after": "\"unset -f grep 2>/dev/null || true\"                                                                                                                                                                  ",
+      "count": 1,
+      "reason": "Keep ordinary grep on the pinned system GNU grep. Claude embedded ugrep retries permanent read errors such as EPERM indefinitely; clear a captured grep function instead of substituting that binary. Preserve find, rg, permissions, native background ownership, patterns and paths."
+    },
+    {
+      "before": "function HAH(H){return Ew8.join(H??P1(),p85)}async function ESH(H){let $=l$(),q;try{q=await $.readFile(HAH(H),{encoding:\"utf-8\"})}catch(A){if(P7(A))return[];return SH(A),[]}let K=q4(q,!1);if(!K||typeof K!==\"object\")return[];let _=K;if(!Array.isArray(_.tasks))return[];let f=[];for(let A of _.tasks){if(!A||typeof A.id!==\"string\"||typeof A.cron!==\"string\"||typeof A.prompt!==\"string\"||typeof A.createdAt!==\"number\"){k(`[ScheduledTasks] skipping malformed task: ${CH(A)}`);continue}if(!bE(A.cron)){k(`[ScheduledTasks] skipping task ${A.id} with invalid cron '${A.cron}'`);continue}f.push({id:A.id,cron:A.cron,prompt:A.prompt,createdAt:A.createdAt,...typeof A.lastFiredAt===\"number\"&&{lastFiredAt:A.lastFiredAt},...A.recurring&&{recurring:!0},...A.permanent&&{permanent:!0},...typeof A.createdBySessionId===\"string\"&&{createdBySessionId:A.createdBySessionId},...typeof A.createdByPid===\"number\"&&{createdByPid:A.createdByPid},...typeof A.createdByProcStart===\"string\"&&{createdByProcStart:A.createdByProcStart}})}return f}function hw8(H){let $;try{$=vL7.readFileSync(HAH(H),\"utf-8\")}catch{return!1}let q=q4($,!1);if(!q||typeof q!==\"object\")return!1;let K=q.tasks;return Array.isArray(K)&&K.length>0}async function $sH(H,$){let q=$??P1();await yw8.mkdir(Ew8.join(q,\".claude\"),{recursive:!0});let K={tasks:H.map(({durable:_,...f})=>f)};await yw8.writeFile(HAH(q),CH(K,null,2)+`\n`,\"utf-8\")}async function qsH(H,$,q,K,_){let f=VL7.randomUUID().slice(0,8),A={id:f,cron:H,prompt:$,createdAt:Date.now(),...q&&{recurring:!0}};if(!K)return ZVH({...A,..._&&{agentId:_}}),f;let z=await ESH();return z.push({...A,createdBySessionId:N$(),createdByPid:process.pid,createdByProcStart:ja()}),await $sH(z),f}async function pqH(H,$){if(H.length===0)return;if($===void 0&&j$H(H)===H.length)return;let q=new Set(H),K=await ESH($),_=K.filter((f)=>!q.has(f.id));if(_.length===K.length)return;await $sH(_,$)}async function NL7(H,$,q){if(H.length===0)return;let K=new Set(H),_=await ESH(q),f=!1;for(let A of _)if(K.has(A.id))A.lastFiredAt=$,f=!0;if(!f)return;await $sH(_,q)}async function UqH(H){let $=await ESH(H);if(H!==void 0)return $;let q=u0().map((K)=>({...K,durable:!1}));return[...$,...q]}",
+      "after": "function HAH(H){return Ew8.join(H??P1(),p85)}function ESH(H){let q;try{q=vL7.readFileSync(HAH(H),\"utf-8\")}catch(A){if(P7(A))return[];return SH(A),[]}let K=q4(q,!1);if(!K||typeof K!==\"object\")return[];let _=K;if(!Array.isArray(_.tasks))return[];let f=[];for(let A of _.tasks){if(!A||typeof A.id!==\"string\"||typeof A.cron!==\"string\"||typeof A.prompt!==\"string\"||typeof A.createdAt!==\"number\"){continue}if(!bE(A.cron)){continue}f.push({id:A.id,cron:A.cron,prompt:A.prompt,createdAt:A.createdAt,...typeof A.lastFiredAt===\"number\"&&{lastFiredAt:A.lastFiredAt},...A.recurring&&{recurring:!0},...A.permanent&&{permanent:!0},...typeof A.createdBySessionId===\"string\"&&{createdBySessionId:A.createdBySessionId},...typeof A.createdByPid===\"number\"&&{createdByPid:A.createdByPid},...typeof A.createdByProcStart===\"string\"&&{createdByProcStart:A.createdByProcStart}})}return f}function hw8(H){let $;try{$=vL7.readFileSync(HAH(H),\"utf-8\")}catch{return!1}let q=q4($,!1);if(!q||typeof q!==\"object\")return!1;let K=q.tasks;return Array.isArray(K)&&K.length>0}async function $sH(H,$){let q=HAH($),K=q+\".\"+VL7.randomUUID()+\".tmp\";vL7.mkdirSync(Ew8.dirname(q),{recursive:!0});try{vL7.writeFileSync(K,CH({tasks:H.map(({durable:_,...f})=>f)},null,2)+\"\\n\",{encoding:\"utf-8\",flag:\"wx\",mode:384});vL7.renameSync(K,q)}finally{try{vL7.unlinkSync(K)}catch(e){if(e.code!==\"ENOENT\")throw e}}}async function qsH(H,$,q,K,_){let f=VL7.randomUUID().slice(0,8),A={id:f,cron:H,prompt:$,createdAt:Date.now(),...q&&{recurring:!0}};if(!K)return ZVH({...A,..._&&{agentId:_}}),f;let z=ESH();return z.push({...A,createdBySessionId:N$(),createdByPid:process.pid,createdByProcStart:ja()}),await $sH(z),f}async function pqH(H,$){if(H.length===0)return;if($===void 0&&j$H(H)===H.length)return;let q=new Set(H),K=ESH($),_=K.filter((f)=>!q.has(f.id));if(_.length===K.length)return;await $sH(_,$)}async function NL7(H,$,q){if(H.length===0)return;let K=new Set(H),_=ESH(q),f=!1;for(let A of _)if(K.has(A.id))A.lastFiredAt=$,f=!0;if(!f)return;await $sH(_,q)}async function UqH(H){let $=await ESH(H);if(H!==void 0)return $;let q=u0().map((K)=>({...K,durable:!1}));return[...$,...q]}                                        ",
+      "count": 1,
+      "reason": "Keep native durable Cron mutations in one event-loop transaction and atomically publish the complete file. Concurrent create/delete/firing writes must not truncate each other or lose future jobs. Session-only storage, scheduler and async caller contracts are unchanged."
+    },
+    {
+      "before": "async function b(x){let F=await ESH(A),U=M?await M().catch((n)=>{return k(`[ScheduledTasks] getExtraTasks failed: ${n}`),[]}):[];if(E)return;if(J=F,X=U,!x)return;",
+      "after": "async function b(x){let U=M?await M().catch((n)=>{return k(`[ScheduledTasks] getExtraTasks failed: ${n}`),[]}):[];if(E)return;let F=ESH(A);if(J=F,X=U,!x)return;  ",
+      "count": 1,
+      "reason": "Read the native job snapshot after any asynchronous extra-task lookup, so startup PID refresh cannot overwrite a newer tool mutation."
+    }
+  ],
+  "patched_binary_sha256": "56b8f0481ace079c402131f389e383814df29854c78675cf054663fe71ae1bde"
+}
