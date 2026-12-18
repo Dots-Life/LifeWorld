@@ -1,0 +1,101 @@
+{
+  "collection": "release-v1.1 application previews",
+  "kind": "application interface previews, not agent trajectory captures",
+  "files": [
+    {
+      "file": "sk29-invoices.png",
+      "locales": {
+        "cn": {
+          "sha256": "537367b43f32315eedae056523d6ce83e936412786dc299a13b98280fd9f70ed",
+          "dimensions": [
+            1440,
+            1209
+          ]
+        },
+        "en": {
+          "sha256": "c0dfa8042ca4fa6ee073200e6e663dc5f3d4a4320c631ec4b303924fa0f0cc32",
+          "dimensions": [
+            1440,
+            1206
+          ]
+        }
+      }
+    },
+    {
+      "file": "sk29-meeting.png",
+      "locales": {
+        "cn": {
+          "sha256": "4e9f1f64e9ee02feceb9be6054964cb0d1efd910852a53ff177d796d02f6f9b0",
+          "dimensions": [
+            1440,
+            1000
+          ]
+        },
+        "en": {
+          "sha256": "db5f0008795c19ee39d0269caeac623388da394ef657d9f36ca6eb3c82d2a690",
+          "dimensions": [
+            1440,
+            1000
+          ]
+        }
+      }
+    },
+    {
+      "file": "sk29-workspace.png",
+      "locales": {
+        "cn": {
+          "sha256": "3f9bdac8542e622889eeff48055274d08cabff2a14d3bb685d903b323f18ad16",
+          "dimensions": [
+            1440,
+            1303
+          ]
+        },
+        "en": {
+          "sha256": "e447d8b2d71b05905e070b5c68eb0f442e14dff1f152a466f947a3d9654db569",
+          "dimensions": [
+            1440,
+            1326
+          ]
+        }
+      }
+    },
+    {
+      "file": "clouddrive.png",
+      "locales": {
+        "cn": {
+          "sha256": "52a6f7309c390db9fcaf525d2ff4b4027ea3af7c364b376ab71d94767c72eb66",
+          "dimensions": [
+            1440,
+            1007
+          ]
+        },
+        "en": {
+          "sha256": "367a7438ccd8a3bb568fe8c5aed92f1e741c103039ba7854b149504a9d517016",
+          "dimensions": [
+            1440,
+            1007
+          ]
+        }
+      }
+    },
+    {
+      "file": "daymark.png",
+      "locales": {
+        "cn": {
+          "sha256": "992fc006de85baaf9ee2f6d308df064ba1321bd254d601f177c92e797525b718",
+          "dimensions": [
+            1440,
+            1032
+          ]
+        },
+        "en": {
+          "sha256": "38773d462ad9e0003e51d75ae8fb884d38d45e179910da03ca5aa319550e606d",
+          "dimensions": [
+            1440,
+            1032
+          ]
+        }
+      }
+    }
+  ]
+}

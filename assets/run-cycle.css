@@ -1,0 +1,1360 @@
+/* Agent activity and world time share one compact, continuous scene. */
+.run-cycle {
+  background: #f5f9fa;
+  color: #203b47;
+  border: 1px solid #bad0cf;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 16px 35px #0a292c2b;
+  isolation: isolate;
+}
+.cycle-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 24px;
+  border-bottom: 1px solid #d4e2df;
+  background: #fff;
+}
+.cycle-toolbar .eyebrow {
+  font-size: 10px;
+  color: #46705e;
+}
+.cycle-toolbar h3 {
+  font-size: 22px;
+  margin-top: 5px;
+  line-height: 1.2;
+}
+.cycle-actions {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  flex: none;
+}
+.cycle-actions .button {
+  font-size: 12px;
+  padding: 10px 16px;
+  min-width: 139px;
+}
+.cycle-actions .text-button {
+  font-size: 12px;
+}
+.cycle-chapters {
+  display: flex;
+  gap: 9px;
+  padding: 11px 23px;
+  background: #eaf2ef;
+  border-bottom: 1px solid #cddfd6;
+}
+.cycle-chapters button {
+  flex: 1;
+  text-align: center;
+  padding: 7px 5px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: #4a6e5b;
+  line-height: 1.35;
+  border: 1px solid transparent;
+}
+.cycle-chapters button.active {
+  background: #fff;
+  border-color: #b9d1c3;
+  box-shadow: 0 2px 4px #20483209;
+  color: #255b3b;
+  font-weight: 650;
+}
+.cycle-stage {
+  display: grid;
+  grid-template-columns: minmax(310px, 0.88fr) minmax(0, 1.12fr);
+  gap: 52px;
+  padding: 27px 31px 19px;
+  position: relative;
+  background: radial-gradient(ellipse at 20% 60%, #dee9eb6b, transparent 65%);
+}
+.cycle-pc {
+  align-self: start;
+  position: relative;
+  z-index: 2;
+  max-width: 440px;
+  width: 100%;
+  justify-self: center;
+}
+.cycle-monitor {
+  background: #263f4b;
+  padding: 10px 8px 9px;
+  border-radius: 12px;
+  box-shadow: 0 12px 22px #173d4b24;
+  position: relative;
+}
+.cycle-desktop-top {
+  background: #315467;
+  color: #e3eef1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 4px 4px 0 0;
+  font-size: 9px;
+  line-height: 1.2;
+}
+.cycle-desktop-top > span:first-child {
+  font-size: 14px;
+}
+.cycle-desktop-top strong {
+  font-size: 9px;
+  font-weight: 500;
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.cycle-window {
+  border: 1px solid #b6cbd4;
+  border-radius: 0 0 5px 5px;
+  background: #fff;
+  overflow: hidden;
+  transition:
+    filter 0.5s,
+    background 0.5s;
+}
+.cycle-window-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 12px;
+  background: #f3f7fa;
+  border-bottom: 1px solid #dae4eb;
+}
+.cycle-window-title .agent-glyph {
+  font-size: 23px;
+  width: 23px;
+  height: 23px;
+}
+.cycle-window-title > strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.cycle-state-pill {
+  margin-left: auto;
+  font-size: 9px;
+  padding: 3px 8px;
+  color: #3f6c56;
+  background: #e6f0e9;
+  border: 1px solid #cadfd0;
+  border-radius: 20px;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.cycle-work-content {
+  position: relative;
+  height: 238px;
+  padding: 13px 15px;
+  overflow: hidden;
+}
+.cycle-read {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #507386;
+}
+.cycle-read .small-icon {
+  width: 25px;
+  height: 25px;
+  flex: none;
+}
+.cycle-read div > span {
+  font-size: 9px;
+  display: block;
+  color: #5e7482;
+  line-height: 1.4;
+}
+.cycle-read strong {
+  font-size: 13px;
+  color: #304d60;
+  display: block;
+  font-weight: 550;
+  line-height: 1.4;
+}
+.cycle-read > span:last-child {
+  margin-left: auto;
+  font-size: 20px;
+  color: #8c7046;
+}
+.cycle-plan {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  margin-top: 13px;
+  padding: 11px 10px;
+  border: 1px solid #d7e2e8;
+  border-radius: 7px;
+  background: #f8fafc;
+  position: relative;
+  transition:
+    border-color 0.4s,
+    background 0.4s,
+    box-shadow 0.4s;
+}
+.cycle-plan .small-icon {
+  width: 17px;
+  height: 17px;
+  color: #66869a;
+  flex: none;
+  margin-top: 2px;
+}
+.cycle-plan div > span {
+  font-size: 9px;
+  display: block;
+  color: #4e687b;
+  line-height: 1.4;
+}
+.cycle-plan strong {
+  font-size: 12px;
+  line-height: 1.5;
+  display: block;
+  color: #345b74;
+}
+.cycle-plan p {
+  font-size: 10px;
+  line-height: 1.5;
+  color: #5a7282;
+  margin: 3px 0 0;
+  max-width: 270px;
+}
+.cycle-plan .cycle-row-check {
+  font-size: 9px;
+  color: #586c77;
+  flex: none;
+  margin-left: auto;
+  padding-top: 2px;
+}
+.cycle-plan.is-saved {
+  border-color: #93bca2;
+  background: #f0f7f1;
+}
+.cycle-plan.is-saved .cycle-row-check {
+  color: #2e724b;
+}
+.cycle-user-message {
+  border-left: 2px solid #c2d1e3;
+  padding: 7px 9px;
+  margin-top: 12px;
+  background: #f4f7fc;
+  border-radius: 0 5px 5px 0;
+  opacity: 1;
+  transition:
+    opacity 0.4s,
+    border-color 0.4s;
+}
+.cycle-user-message > span {
+  font-size: 9px;
+  color: #4b6683;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cycle-user-message i {
+  font-style: normal;
+  font-size: 9px;
+}
+.cycle-user-message p {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #3d5c78;
+  margin: 4px 0 0;
+}
+.cycle-user-message.is-sent {
+  opacity: 1;
+  border-color: #587ca5;
+}
+.cycle-user-message.is-sent i {
+  color: #32694e;
+}
+.cycle-sleep {
+  position: absolute;
+  inset: 0;
+  background: #edf4f7ed;
+  backdrop-filter: blur(1px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.98);
+  transition:
+    opacity 0.5s,
+    transform 0.5s,
+    visibility 0.5s;
+  z-index: 2;
+  gap: 7px;
+}
+.cycle-sleep.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+}
+.cycle-sleep > strong {
+  font-size: 15px;
+  font-weight: 550;
+  color: #48697d;
+  letter-spacing: -0.02em;
+}
+.cycle-sleep > span {
+  font-size: 10px;
+  color: #4d697c;
+  max-width: 225px;
+  text-align: center;
+  line-height: 1.6;
+}
+.sleep-orbit {
+  width: 64px;
+  height: 51px;
+  position: relative;
+  color: #7799ad;
+  margin-bottom: 10px;
+}
+.sleep-orbit span {
+  position: absolute;
+  font-weight: 500;
+  animation: cycle-sleep 3s ease-in-out infinite;
+}
+.sleep-orbit span:nth-child(1) {
+  font-size: 29px;
+  left: 0;
+  bottom: 0;
+  animation-delay: -2s;
+}
+.sleep-orbit span:nth-child(2) {
+  font-size: 22px;
+  left: 29px;
+  bottom: 19px;
+  animation-delay: -1s;
+}
+.sleep-orbit span:nth-child(3) {
+  font-size: 15px;
+  left: 49px;
+  bottom: 38px;
+}
+.cycle-resumed {
+  position: absolute;
+  inset: 0;
+  background: #f2f8f3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 13px;
+  padding: 25px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
+  z-index: 3;
+}
+.cycle-resumed.visible {
+  opacity: 1;
+  visibility: visible;
+}
+.cycle-resumed .small-icon {
+  width: 39px;
+  height: 39px;
+  color: #4c8a64;
+  flex: none;
+}
+.cycle-resumed strong {
+  display: block;
+  font-size: 16px;
+  line-height: 1.35;
+  color: #2e6845;
+}
+.cycle-resumed span {
+  font-size: 12px;
+  line-height: 1.7;
+  color: #527963;
+  display: block;
+  margin-top: 6px;
+}
+.cycle-window-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #f4f8fa;
+  border-top: 1px solid #d8e3e8;
+  font-size: 9px;
+  color: #536d7d;
+  min-height: 29px;
+  line-height: 1.5;
+}
+.cycle-window-footer > i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #4e9370;
+  flex: none;
+}
+.cycle-monitor-neck {
+  height: 24px;
+  width: 58px;
+  background: linear-gradient(90deg, #758c96, #b9c9ca, #869fa3);
+  clip-path: polygon(18% 0, 82% 0, 92% 100%, 8% 100%);
+  margin: auto;
+}
+.cycle-monitor-foot {
+  height: 7px;
+  width: 135px;
+  border-radius: 50% 50% 13% 13%;
+  background: linear-gradient(#b5c4c7, #7c969f);
+  margin: auto;
+  box-shadow: 0 4px 8px #284c5121;
+}
+.cycle-notification {
+  position: absolute;
+  right: 17px;
+  top: 71px;
+  left: 17px;
+  background: #fff;
+  border: 1px solid #91bca5;
+  box-shadow: 0 8px 25px #264f3933;
+  border-radius: 8px;
+  padding: 13px 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  z-index: 5;
+  transition:
+    opacity 0.4s,
+    visibility 0.4s,
+    transform 0.4s;
+}
+.cycle-notification.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+.cycle-notification .small-icon {
+  width: 27px;
+  height: 27px;
+  color: #468561;
+  flex: none;
+}
+.cycle-notification strong {
+  font-size: 12px;
+  display: block;
+  line-height: 1.45;
+  color: #315e45;
+}
+.cycle-notification div > span {
+  font-size: 10px;
+  display: block;
+  margin-top: 3px;
+  line-height: 1.5;
+  color: #537662;
+}
+.cycle-clocks {
+  min-width: 0;
+  padding-top: 4px;
+  align-self: start;
+  position: relative;
+  z-index: 1;
+}
+.cycle-clock-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.cycle-clock-heading > span {
+  font-size: 14px;
+  font-weight: 600;
+  color: #326a4b;
+}
+.cycle-clock-heading strong {
+  font-size: 17px;
+  letter-spacing: -0.03em;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: #294f42;
+}
+.cycle-clock-heading.real > span,
+.cycle-clock-heading.real strong {
+  color: #406586;
+}
+.cycle-track {
+  margin-top: 28px;
+  height: 19px;
+  position: relative;
+  border-block: 1px solid #c4d8cc;
+  background: repeating-linear-gradient(
+    90deg,
+    #dfe9e3 0,
+    #dfe9e3 calc(4.166% - 2px),
+    transparent calc(4.166% - 2px),
+    transparent 4.166%
+  );
+}
+.cycle-track > div {
+  height: 100%;
+  width: 0;
+  background: #5f9877;
+  position: relative;
+  z-index: 1;
+}
+.cycle-track > i {
+  position: absolute;
+  left: 0;
+  top: -3px;
+  height: 25px;
+  width: 3px;
+  background: #2a6a47;
+  z-index: 4;
+}
+.cycle-event-marker {
+  position: absolute;
+  right: 0;
+  top: -21px;
+  border-right: 2px solid #85a890;
+  padding-right: 6px;
+  font-size: 10px;
+  color: #567660;
+  line-height: 16px;
+}
+.cycle-event-marker.posted {
+  color: #2e7449;
+  border-color: #3b8859;
+  font-weight: 650;
+}
+.cycle-track.multi-hop {
+  overflow: visible;
+}
+.cycle-warp-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(24, 102, 66, 0.32) 0,
+    rgba(24, 102, 66, 0.32) 4px,
+    rgba(255, 255, 255, 0.22) 4px,
+    rgba(255, 255, 255, 0.22) 8px
+  );
+  border-inline: 1.5px dashed #2e7a56;
+  transition: background 0.25s ease, box-shadow 0.25s ease;
+}
+.cycle-axis-break {
+  position: relative;
+  z-index: 3;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  padding: 1.5px 5px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1c593c;
+  border: 1px solid #599c7b;
+  box-shadow: 0 1px 3px rgba(20, 70, 46, 0.14);
+}
+.run-cycle[data-mode="warp"] .cycle-warp-zone {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(18, 108, 66, 0.48) 0,
+    rgba(18, 108, 66, 0.48) 4px,
+    rgba(255, 255, 255, 0.32) 4px,
+    rgba(255, 255, 255, 0.32) 8px
+  );
+  box-shadow: inset 0 0 0 1px rgba(24, 114, 72, 0.35);
+}
+.cycle-event-marker.multi-pin {
+  right: auto;
+  transform: translateX(-100%);
+  white-space: nowrap;
+  font-size: 9.5px;
+}
+.cycle-clock-readout {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.cycle-elapsed-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: #5f756a;
+  letter-spacing: 0;
+}
+.cycle-clock-heading.real .cycle-elapsed-label {
+  color: #5b7288;
+}
+.cycle-clock-cap {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #5d4899;
+}
+.cycle-clock-heading.real .cycle-clock-cap {
+  color: #5d4899;
+}
+.cycle-track > .cycle-timeout-cap {
+  position: absolute;
+  right: 0;
+  top: -3px;
+  height: 25px;
+  width: 2.5px;
+  background: #5d4899;
+  pointer-events: none;
+  z-index: 3;
+}
+.cycle-cap-tick {
+  color: #5d4899;
+  font-weight: 600;
+}
+.cycle-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10px;
+  color: #617a6d;
+  margin-top: 7px;
+  line-height: 1.4;
+}
+.cycle-acceleration {
+  position: relative;
+  overflow: hidden;
+  padding: 16px 0 15px;
+  text-align: center;
+  min-height: 94px;
+}
+.cycle-acceleration > span {
+  display: inline-block;
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 550;
+  color: #53735f;
+  background: #eaf3eb;
+  border: 1px solid #ccddcf;
+  border-radius: 20px;
+  padding: 6px 13px;
+  transition:
+    background 0.3s,
+    color 0.3s,
+    border-color 0.3s;
+}
+.cycle-acceleration > p {
+  font-size: 11px;
+  color: #57756c;
+  line-height: 1.65;
+  position: relative;
+  z-index: 1;
+  margin-top: 6px;
+  min-height: 19px;
+}
+.cycle-acceleration .time-warp {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.run-cycle[data-mode="warp"] .time-warp {
+  opacity: 1;
+}
+.run-cycle[data-mode="warp"] .cycle-acceleration > span {
+  color: #1c603b;
+  background: #d8eddc;
+  border-color: #70ab85;
+  box-shadow: 0 0 18px #75b9872c;
+}
+.run-cycle[data-mode="warp"] .simulated > div {
+  box-shadow: 0 0 16px #61bd8b70;
+  background: #468d60;
+}
+.run-cycle[data-mode="blocked"] .cycle-acceleration > span {
+  background: #faeadd;
+  color: #865335;
+  border-color: #d5ab8d;
+}
+.run-cycle.is-paused .time-warp i,
+.run-cycle.is-paused .sleep-orbit span {
+  animation-play-state: paused;
+}
+.cycle-track.elapsed {
+  border-color: #c6d7e6;
+  background: repeating-linear-gradient(
+    90deg,
+    #e0e9f1 0,
+    #e0e9f1 calc(4.166% - 2px),
+    transparent calc(4.166% - 2px),
+    transparent 4.166%
+  );
+  margin-top: 17px;
+}
+.cycle-track.elapsed > div {
+  background: #6b8daa;
+}
+.cycle-track.elapsed > i {
+  background: #3c638a;
+}
+.cycle-track.elapsed > span:not(.cycle-timeout-cap) {
+  position: absolute;
+  right: 7px;
+  top: 2px;
+  color: #58748f;
+  font-size: 10px;
+  line-height: 13px;
+}
+.cycle-gates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 15px;
+  margin-top: 20px;
+  font-size: 10px;
+  color: #627975;
+  line-height: 1.4;
+}
+.cycle-gates > span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.cycle-gates i {
+  width: 6px;
+  height: 6px;
+  border: 1px solid #8ea99c;
+  border-radius: 50%;
+  flex: none;
+}
+.cycle-gates .pass {
+  color: #3d7052;
+}
+.cycle-gates .pass i {
+  background: #44815b;
+  border-color: #44815b;
+}
+.cycle-gates .blocked {
+  color: #975938;
+}
+.cycle-gates .blocked i {
+  background: #b77a53;
+  border-color: #b77a53;
+}
+.cycle-world-event {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 15px;
+  padding: 12px 14px;
+  background: #edf3f6;
+  border: 1px solid #c9dae2;
+  border-radius: 8px;
+  position: relative;
+  transition:
+    background 0.35s,
+    border-color 0.35s,
+    box-shadow 0.35s;
+}
+.cycle-world-event > .small-icon {
+  width: 29px;
+  height: 29px;
+  color: #5c7c8f;
+  flex: none;
+}
+.cycle-world-event strong {
+  font-size: 13px;
+  display: block;
+  line-height: 1.4;
+  color: #3c6178;
+}
+.cycle-world-event div > span {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #4d687b;
+  display: block;
+  margin-top: 3px;
+}
+.cycle-world-event.fired {
+  background: #e7f3e9;
+  border-color: #94ba9b;
+  box-shadow: 0 0 20px #82b89219;
+}
+.cycle-world-event.fired > .small-icon,
+.cycle-world-event.fired strong {
+  color: #37714c;
+}
+.event-ripple {
+  display: none;
+  position: absolute;
+  inset: -4px;
+  border: 1px solid #73aa82;
+  border-radius: 11px;
+  pointer-events: none;
+}
+.run-cycle[data-mode="event"] .event-ripple {
+  display: block;
+  animation: cycle-event-ripple 1s ease-out infinite;
+}
+.cycle-blocker {
+  font-size: 10px;
+  margin-top: 9px;
+  color: #526f82;
+}
+.cycle-wake-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.cycle-wake-route.active {
+  opacity: 1;
+}
+.cycle-wake-route > path {
+  fill: none;
+  stroke: #5c9b71;
+  stroke-width: 1.8;
+  stroke-dasharray: 4 6;
+}
+.cycle-wake-route rect {
+  fill: #fff;
+  stroke: #45815b;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 2px 4px #244f3530);
+}
+.cycle-wake-route circle,
+.cycle-wake-route g > path {
+  stroke: #47865d;
+  stroke-width: 1.2;
+  fill: none;
+}
+.cycle-status {
+  padding: 16px 24px;
+  border-top: 1px solid #d0e0dc;
+  background: #eaf2ed;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 24px;
+  align-items: center;
+  min-height: 81px;
+}
+.cycle-status > strong {
+  font-size: 14px;
+  font-weight: 600;
+  color: #305b43;
+}
+.cycle-status > p {
+  grid-column: 1;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: #4f6f5d;
+  max-width: 940px;
+}
+.cycle-status > span {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  font-size: 10px;
+  color: #476b54;
+}
+.run-cycle[data-mode="warp"] .cycle-state-pill,
+.run-cycle[data-mode="idle"] .cycle-state-pill,
+.run-cycle[data-mode="blocked"] .cycle-state-pill,
+.run-cycle[data-mode="event"] .cycle-state-pill {
+  background: #e5edf2;
+  color: #486579;
+  border-color: #c2d3df;
+}
+.run-cycle[data-mode="schedule"] .cycle-plan {
+  box-shadow: 0 0 0 3px #96c2a426;
+  border-color: #79ab8a;
+}
+.run-cycle[data-mode="report"] .cycle-user-message {
+  opacity: 1;
+  box-shadow: 0 0 0 3px #9cb1d223;
+}
+.run-cycle[data-mode="wake"] .cycle-monitor {
+  box-shadow:
+    0 0 0 2px #74aa84,
+    0 10px 26px #477a5b40;
+}
+@keyframes cycle-sleep {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(3px);
+  }
+  50% {
+    opacity: 0.9;
+    transform: translateY(-4px);
+  }
+}
+@keyframes cycle-event-ripple {
+  from {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.04, 1.15);
+    opacity: 0;
+  }
+}
+@media (max-width: 1150px) {
+  .cycle-stage {
+    gap: 32px;
+    padding: 24px;
+    grid-template-columns: minmax(300px, 0.95fr) minmax(0, 1.05fr);
+  }
+  .cycle-toolbar {
+    padding: 17px 22px;
+  }
+  .cycle-toolbar h3 {
+    font-size: 20px;
+  }
+  .cycle-clock-heading strong {
+    font-size: 15px;
+  }
+  .cycle-clock-heading > span {
+    font-size: 12px;
+  }
+  .cycle-chapters button {
+    font-size: 11px;
+  }
+  .cycle-acceleration > p {
+    font-size: 10px;
+  }
+  .cycle-ticks {
+    font-size: 9px;
+  }
+  .cycle-gates {
+    gap: 7px 10px;
+    font-size: 9px;
+  }
+  .cycle-work-content {
+    height: 240px;
+    padding-inline: 12px;
+  }
+  .cycle-plan p {
+    font-size: 9px;
+  }
+  .cycle-status > p {
+    font-size: 11px;
+  }
+  .cycle-status > span {
+    display: none;
+  }
+}
+@media (max-width: 900px) {
+  .cycle-stage {
+    grid-template-columns: minmax(265px, 1fr) minmax(0, 1fr);
+    gap: 23px;
+    padding: 22px 19px;
+  }
+  .cycle-clock-heading {
+    display: block;
+  }
+  .cycle-clock-heading strong {
+    display: block;
+    margin-top: 3px;
+  }
+  .cycle-clock-heading > span {
+    font-size: 12px;
+  }
+  .cycle-track {
+    margin-top: 24px;
+  }
+  .cycle-gates {
+    margin-top: 14px;
+  }
+  .cycle-world-event {
+    padding: 10px;
+    margin-top: 13px;
+  }
+  .cycle-world-event strong {
+    font-size: 12px;
+  }
+  .cycle-world-event div > span {
+    font-size: 10px;
+  }
+  .cycle-blocker {
+    font-size: 10px;
+  }
+  .cycle-work-content {
+    height: 267px;
+  }
+  .cycle-read strong {
+    font-size: 12px;
+  }
+  .cycle-plan {
+    gap: 6px;
+    padding: 9px;
+  }
+  .cycle-plan p {
+    font-size: 9px;
+  }
+  .cycle-row-check {
+    font-size: 8px !important;
+  }
+  .cycle-window-title {
+    padding: 9px;
+  }
+  .cycle-window-title > strong {
+    font-size: 11px;
+  }
+  .cycle-window-footer {
+    font-size: 8px;
+  }
+  .cycle-user-message p {
+    font-size: 10px;
+  }
+  .cycle-actions {
+    gap: 12px;
+  }
+  .cycle-actions .button {
+    font-size: 11px;
+    min-width: 125px;
+  }
+  .cycle-chapters {
+    padding-inline: 17px;
+    gap: 4px;
+  }
+  .cycle-chapters button {
+    font-size: 10px;
+  }
+  .cycle-sleep > strong {
+    font-size: 13px;
+  }
+  .cycle-notification strong {
+    font-size: 11px;
+  }
+  .cycle-notification div > span {
+    font-size: 9px;
+  }
+}
+@media (max-width: 680px) {
+  .cycle-toolbar {
+    padding: 16px;
+    display: block;
+  }
+  .cycle-toolbar h3 {
+    font-size: 22px;
+    max-width: 300px;
+    line-height: 1.25;
+  }
+  .cycle-toolbar .eyebrow {
+    font-size: 9px;
+  }
+  .cycle-actions {
+    margin-top: 15px;
+    gap: 20px;
+  }
+  .cycle-actions .button {
+    font-size: 12px;
+    min-width: 155px;
+  }
+  .cycle-actions .text-button {
+    font-size: 11px;
+  }
+  .cycle-chapters {
+    padding: 10px;
+    gap: 3px;
+    overflow-x: auto;
+  }
+  .cycle-chapters button {
+    font-size: 9px;
+    min-width: 49px;
+    line-height: 1.5;
+    padding: 6px 4px;
+  }
+  .cycle-stage {
+    grid-template-columns: 1fr;
+    padding: 18px 16px 16px;
+    gap: 23px;
+  }
+  .cycle-pc {
+    max-width: 350px;
+  }
+  .cycle-monitor {
+    padding: 8px 6px;
+    border-radius: 9px;
+  }
+  .cycle-desktop-top {
+    padding: 5px 7px;
+  }
+  .cycle-work-content {
+    height: 232px;
+    padding: 12px;
+  }
+  .cycle-read strong {
+    font-size: 12px;
+  }
+  .cycle-plan {
+    margin-top: 11px;
+    padding: 10px;
+  }
+  .cycle-plan p {
+    font-size: 10px;
+  }
+  .cycle-user-message p {
+    font-size: 11px;
+  }
+  .cycle-window-title {
+    padding: 9px 11px;
+  }
+  .cycle-window-title > strong {
+    font-size: 12px;
+  }
+  .cycle-sleep > strong {
+    font-size: 15px;
+  }
+  .cycle-sleep > span {
+    font-size: 10px;
+  }
+  .cycle-monitor-neck {
+    height: 19px;
+    width: 50px;
+  }
+  .cycle-monitor-foot {
+    width: 120px;
+    height: 6px;
+  }
+  .cycle-notification {
+    left: 13px;
+    right: 13px;
+    top: 64px;
+    padding: 12px 10px;
+  }
+  .cycle-notification strong {
+    font-size: 12px;
+  }
+  .cycle-notification div > span {
+    font-size: 10px;
+  }
+  .cycle-clocks {
+    padding-top: 0;
+  }
+  .cycle-clock-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .cycle-clock-heading strong {
+    font-size: 13px;
+    margin: 0;
+  }
+  .cycle-clock-heading > span {
+    font-size: 12px;
+  }
+  .cycle-ticks {
+    font-size: 9px;
+  }
+  .cycle-acceleration {
+    padding: 15px 0;
+    min-height: 85px;
+  }
+  .cycle-acceleration > span {
+    font-size: 11px;
+    padding: 6px 11px;
+  }
+  .cycle-acceleration > p {
+    font-size: 10px;
+    line-height: 1.55;
+  }
+  .cycle-gates {
+    font-size: 9px;
+    margin-top: 16px;
+    gap: 7px 13px;
+  }
+  .cycle-world-event strong {
+    font-size: 12px;
+  }
+  .cycle-world-event div > span {
+    font-size: 10px;
+  }
+  .cycle-world-event {
+    margin-top: 13px;
+  }
+  .cycle-status {
+    padding: 15px 16px;
+    display: block;
+    min-height: 107px;
+  }
+  .cycle-status > strong {
+    font-size: 13px;
+  }
+  .cycle-status > p {
+    font-size: 11px;
+    line-height: 1.65;
+    margin-top: 6px;
+  }
+  .cycle-wake-route {
+    display: none;
+  }
+  .cycle-notification.visible {
+    box-shadow:
+      0 0 0 2px #bed9c2,
+      0 8px 20px #39624433;
+  }
+  .cycle-blocker {
+    font-size: 10px;
+    margin-top: 8px;
+  }
+}
+@media (max-width: 360px) {
+  .cycle-work-content {
+    height: 250px;
+  }
+  .cycle-clock-heading strong {
+    font-size: 12px;
+  }
+  .cycle-clock-heading > span {
+    font-size: 11px;
+  }
+  .cycle-gates {
+    gap: 6px 8px;
+    font-size: 8px;
+  }
+  .cycle-plan p {
+    font-size: 9px;
+  }
+  .cycle-user-message p {
+    font-size: 10px;
+  }
+  .cycle-chapters button {
+    font-size: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cycle-sleep,
+  .cycle-notification,
+  .cycle-resumed,
+  .cycle-window,
+  .cycle-plan,
+  .cycle-user-message {
+    transition: none;
+  }
+  .sleep-orbit span,
+  .event-ripple,
+  .run-cycle .time-warp i {
+    animation: none !important;
+  }
+}
+/* Small screens focus the work window on the current action, retaining both clocks below. */
+@media (max-width: 680px) {
+  .cycle-toolbar {
+    padding: 14px 16px;
+  }
+  .cycle-toolbar h3 {
+    font-size: 19px;
+  }
+  .cycle-actions {
+    margin-top: 10px;
+  }
+  .cycle-chapters {
+    padding-block: 8px;
+  }
+  .cycle-stage {
+    padding-top: 16px;
+    gap: 17px;
+  }
+  .cycle-monitor-neck,
+  .cycle-monitor-foot {
+    display: none;
+  }
+  .cycle-work-content {
+    height: 164px;
+  }
+  .cycle-user-message {
+    display: none;
+  }
+  .run-cycle[data-mode="report"] .cycle-user-message {
+    display: block;
+    margin-top: 8px;
+  }
+  .run-cycle[data-mode="report"] .cycle-read {
+    display: none;
+  }
+  .run-cycle[data-mode="report"] .cycle-plan {
+    margin-top: 0;
+  }
+  .cycle-plan p {
+    display: none;
+  }
+  .cycle-plan {
+    padding: 9px;
+    margin-top: 10px;
+  }
+  .cycle-window-footer {
+    font-size: 8px;
+    min-height: 24px;
+    padding-block: 6px;
+  }
+  .cycle-window-title {
+    padding-block: 7px;
+  }
+  .cycle-desktop-top {
+    padding-block: 4px;
+  }
+  .cycle-sleep > strong {
+    font-size: 14px;
+  }
+  .cycle-sleep > span {
+    font-size: 10px;
+  }
+  .sleep-orbit {
+    height: 40px;
+    margin-bottom: 3px;
+    transform: scale(0.85);
+  }
+  .cycle-acceleration {
+    min-height: 75px;
+    padding-block: 12px;
+  }
+  .cycle-acceleration > p {
+    font-size: 10px;
+    margin-top: 5px;
+  }
+  .cycle-gates {
+    margin-top: 13px;
+  }
+  .cycle-world-event {
+    margin-top: 10px;
+    padding: 9px 11px;
+  }
+  .cycle-track {
+    margin-top: 24px;
+  }
+  .cycle-track.elapsed {
+    margin-top: 14px;
+  }
+  .cycle-status {
+    min-height: 86px;
+    padding: 13px 16px;
+  }
+  .cycle-status > p {
+    font-size: 10px;
+    margin-top: 5px;
+  }
+  .cycle-notification {
+    top: 56px;
+  }
+  .cycle-resumed {
+    padding: 18px;
+  }
+  .cycle-resumed strong {
+    font-size: 14px;
+  }
+  .cycle-resumed span {
+    font-size: 11px;
+  }
+}

@@ -1,0 +1,243 @@
+/* Shared language control, kept visible independently of the mobile menu. */
+.language-switch {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid #c6d5dc;
+  border-radius: 7px;
+  padding: 3px;
+  background: #f9fbfc;
+  flex: none;
+}
+.language-switch button {
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 5px 7px;
+  color: #536f7a;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.language-switch button[aria-pressed="true"] {
+  background: #255c4b;
+  color: #fff;
+}
+.site-nav .wrap {
+  gap: 22px;
+}
+.nav-links {
+  gap: 21px;
+}
+html[lang="zh-CN"] {
+  font-family:
+    Inter, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", Arial,
+    sans-serif;
+}
+html[lang="zh-CN"] h1,
+html[lang="zh-CN"] h2,
+html[lang="zh-CN"] h3 {
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+html[lang="zh-CN"] .hero h1 {
+  font-size: clamp(43px, 4.8vw, 65px);
+  line-height: 1.2;
+}
+html[lang="zh-CN"] .eyebrow {
+  letter-spacing: 0.06em;
+}
+html[lang="zh-CN"] .hero-intro p {
+  line-height: 1.85;
+}
+html[lang="zh-CN"] .screen-frame h3 {
+  font-size: 19px;
+}
+html[lang="zh-CN"] .principal-column blockquote {
+  line-height: 1.8;
+}
+html[lang="zh-CN"] .chapter-heading h2 {
+  line-height: 1.25;
+}
+html[lang="zh-CN"] .town-name {
+  letter-spacing: 0.06em;
+}
+html[lang="zh-CN"] .cycle-user-message p {
+  line-height: 1.65;
+}
+html[lang="zh-CN"] .gui-caption p {
+  line-height: 1.8;
+}
+html[lang="zh-CN"] .task-card h3 {
+  font-size: 23px;
+}
+html[lang="zh-CN"] .task-card-summary {
+  line-height: 1.85;
+}
+@media (max-width: 1150px) {
+  .site-nav .wrap {
+    gap: 15px;
+  }
+  .nav-links {
+    gap: 15px;
+  }
+  .nav-links a {
+    font-size: 12px;
+  }
+  .nav-gallery {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 900px) {
+  .site-nav .wrap {
+    gap: 12px;
+  }
+  .nav-links {
+    gap: 12px;
+  }
+  .nav-links a {
+    font-size: 11px;
+  }
+  .nav-gallery {
+    font-size: 11px;
+    padding-inline: 9px;
+  }
+  .brand {
+    font-size: 21px;
+  }
+  .language-switch button {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+}
+@media (max-width: 680px) {
+  .site-nav .wrap {
+    gap: 9px;
+  }
+  .site-nav .brand {
+    font-size: 20px;
+    gap: 6px;
+  }
+  .brand-mark {
+    width: 25px;
+    height: 25px;
+  }
+  .nav-gallery {
+    margin-left: auto;
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+  .language-switch {
+    padding: 2px;
+    gap: 1px;
+  }
+  .language-switch button {
+    padding: 4px 5px;
+    font-size: 11px;
+  }
+  .nav-toggle {
+    width: 33px;
+    height: 33px;
+  }
+  .nav-links a {
+    font-size: 15px;
+  }
+  html[lang="zh-CN"] .hero h1 {
+    font-size: 44px;
+  }
+  .language-switch button:focus-visible {
+    outline-offset: 3px;
+  }
+}
+@media (max-width: 360px) {
+  .site-nav .wrap {
+    gap: 6px;
+  }
+  .nav-gallery {
+    display: none;
+  }
+  .language-switch {
+    margin-left: auto;
+  }
+  .site-nav .brand {
+    font-size: 20px;
+  }
+}
+.application-previews .gui-image-button img {
+  object-fit: cover;
+  object-position: top;
+  aspect-ratio: auto;
+}
+.application-previews .gui-frames button img {
+  height: 29px;
+  object-fit: cover;
+  object-position: top;
+}
+.preview-dialog .gui-dialog-image img {
+  width: 1440px;
+  height: auto;
+  max-width: 100%;
+  margin: auto;
+}
+.preview-dialog .gui-dialog-image {
+  overflow: auto;
+}
+html[lang="zh-CN"] .cycle-chapters button {
+  font-size: 12px;
+}
+@media (max-width: 800px) {
+  .application-previews .gui-controls .icon-button {
+    display: grid;
+    width: 27px;
+    height: 27px;
+    margin: 0 0 7px;
+  }
+  .application-previews .gui-frames button img {
+    height: 22px;
+  }
+}
+@media (max-width: 680px) {
+  .application-previews .gui-image-button {
+    height: 220px;
+  }
+  .application-previews .gui-image-button img {
+    height: 220px;
+  }
+  .application-previews .gui-frames {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .application-previews .gui-frames button img {
+    height: 26px;
+  }
+  .application-previews .gui-controls .icon-button {
+    margin-top: 3px;
+  }
+  .preview-dialog .gui-dialog-image img {
+    max-width: none;
+    width: 1440px;
+  }
+  html[lang="zh-CN"] .cycle-chapters button {
+    font-size: 10px;
+  }
+}
+.application-previews .gui-image-button {
+  position: relative;
+  height: auto;
+  min-height: 360px;
+}
+.application-previews .gui-image-button img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+  width: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+@media (max-width: 680px) {
+  .application-previews .gui-image-button {
+    height: 220px;
+    min-height: 220px;
+  }
+  html[lang="zh-CN"] .hero h1 {
+    font-size: clamp(30px, 9.5vw, 37px);
+  }
+}

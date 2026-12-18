@@ -1,0 +1,439 @@
+/* The exterior world stays pictorial: places, role-bound staff and their work. */
+.illustrated-world {
+  align-self: start;
+  min-width: 0;
+}
+.illustrated-world .world-column-heading {
+  margin: 3px 4px 3px;
+  align-items: center;
+}
+.illustrated-world .world-column-heading > .eyebrow {
+  font-size: 10px;
+}
+.living-town {
+  display: block;
+  width: 100%;
+  height: 336px;
+  overflow: visible;
+  isolation: isolate;
+}
+.town-name {
+  font:
+    600 14px/1.2 Inter,
+    "Helvetica Neue",
+    Arial,
+    sans-serif;
+  fill: #3d6655;
+  letter-spacing: 0.01em;
+  paint-order: stroke;
+  stroke: #edf3f1;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.town-district {
+  cursor: pointer;
+  --read-visible: 1;
+  --think-visible: 0;
+  --reply-visible: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.town-district:focus {
+  outline: none;
+}
+.district-focus {
+  fill: #a9d0b6;
+  fill-opacity: 0;
+  stroke: #699d7b;
+  stroke-width: 1.5;
+  stroke-opacity: 0;
+  stroke-dasharray: 5 5;
+  transition:
+    fill-opacity 0.4s,
+    stroke-opacity 0.4s;
+}
+.town-district.active .district-focus {
+  fill-opacity: 0.18;
+  stroke-opacity: 0.5;
+}
+.town-district:hover .district-focus {
+  fill-opacity: 0.3;
+  stroke-opacity: 0.75;
+}
+.town-district:focus-visible .district-focus {
+  stroke: #245ad8;
+  stroke-opacity: 1;
+  stroke-width: 2.5;
+  fill-opacity: 0.22;
+}
+.town-building {
+  filter: drop-shadow(2px 5px 1px #385b5710);
+}
+.town-district.active .town-building {
+  filter: drop-shadow(1px 4px 3px #56877633);
+}
+.scoped-workspace > ellipse {
+  fill: #f5f8ed;
+  fill-opacity: 0.28;
+  stroke: #719a7b;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  stroke-opacity: 0.5;
+}
+.scoped-workspace > use {
+  opacity: 0.75;
+}
+.town-district.active .scoped-workspace > ellipse {
+  fill-opacity: 0.7;
+  stroke-opacity: 1;
+}
+.town-port {
+  fill: transparent;
+  pointer-events: none;
+}
+.town-caption {
+  display: flex;
+  align-items: start;
+  gap: 9px;
+  margin: 0 7px;
+  padding-top: 8px;
+  border-top: 1px solid #c7dccf;
+  min-height: 50px;
+}
+.town-caption-badge {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  flex: none;
+  border: 1px solid #bcd2dd;
+  border-radius: 50%;
+  background: #f4f8fb;
+  color: #4779a5;
+  font-size: 21px;
+  line-height: 1;
+}
+.town-caption strong {
+  font-size: 12px;
+  color: #3c657c;
+  line-height: 1.4;
+  display: block;
+}
+.town-caption p {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #4b6c5a;
+  margin-top: 3px;
+  max-width: 410px;
+}
+.town-cloud {
+  animation: town-cloud-drift 14s ease-in-out infinite;
+}
+.town-cloud.distant {
+  animation-duration: 19s;
+  animation-delay: -6s;
+}
+.town-sun {
+  transition:
+    opacity 1s,
+    transform 1s;
+}
+.town-moon {
+  opacity: 0;
+  transition: opacity 1s;
+}
+.world-demo[data-phase="2"] .town-sun {
+  opacity: 0;
+  transform: translateY(16px);
+}
+.world-demo[data-phase="2"] .town-moon {
+  opacity: 1;
+}
+.staff-bubble {
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px #224f3b12);
+}
+.world-demo[data-phase="2"] .staff-bubble {
+  opacity: 1;
+}
+.bubble-read {
+  opacity: var(--read-visible, 1);
+}
+.bubble-think {
+  opacity: var(--think-visible, 0);
+}
+.bubble-reply {
+  opacity: var(--reply-visible, 0);
+}
+.town-district[data-activity="0"] {
+  --read-visible: 1;
+  --think-visible: 0;
+  --reply-visible: 0;
+}
+.town-district[data-activity="1"] {
+  --read-visible: 0;
+  --think-visible: 1;
+  --reply-visible: 0;
+}
+.town-district[data-activity="2"] {
+  --read-visible: 0;
+  --think-visible: 0;
+  --reply-visible: 1;
+}
+.world-demo[data-phase="2"] .staff-travel {
+  animation: town-clerk-work 3s ease-in-out infinite;
+}
+.world-demo[data-phase="2"] .catering-district .staff-travel {
+  animation-delay: -1s;
+  animation-duration: 3.8s;
+}
+.world-demo[data-phase="2"] .transport-district .staff-travel {
+  animation-delay: -2s;
+  animation-duration: 3.4s;
+}
+.world-demo[data-phase="2"] .town-desk {
+  filter: drop-shadow(0 0 4px #a6d5bb70);
+}
+.town-mailbox .mail-light {
+  fill: #b7c9c0;
+  stroke: #edf3f1;
+  stroke-width: 1.5;
+  transition: fill 0.3s;
+}
+.world-demo[data-phase="1"] .town-district.active .mail-light {
+  fill: #477cae;
+  animation: town-mail-pulse 1.3s ease-in-out infinite;
+}
+.world-demo[data-phase="3"] .town-mailbox .mail-light {
+  fill: #438360;
+  animation: town-mail-pulse 1.5s ease-in-out infinite;
+}
+.world-demo[data-phase="4"] .town-mailbox .mail-light {
+  fill: #438360;
+}
+.town-passerby {
+  opacity: 0.85;
+}
+@keyframes town-cloud-drift {
+  50% {
+    transform: translateX(7px);
+  }
+}
+@keyframes town-clerk-work {
+  0%,
+  100% {
+    transform: translate(-3px, 2px);
+  }
+  35%,
+  65% {
+    transform: translate(3px, -2px);
+  }
+}
+@keyframes town-mail-pulse {
+  50% {
+    fill-opacity: 0.4;
+  }
+}
+@media (min-width: 1600px) {
+  .living-town {
+    height: 344px;
+  }
+}
+@media (min-width: 1040px) and (max-width: 1150px) {
+  .living-town {
+    height: 330px;
+  }
+  .town-caption {
+    margin-inline: 0;
+  }
+  .town-caption strong {
+    font-size: 11px;
+  }
+  .town-caption p {
+    font-size: 10px;
+  }
+}
+@media (max-width: 1039px) {
+  .world-stage > .world-column.illustrated-world {
+    max-width: 560px;
+    min-height: 0;
+    margin: auto !important;
+  }
+  .living-town {
+    height: 336px;
+  }
+  .town-caption {
+    max-width: 490px;
+    margin: 0 auto;
+  }
+  .illustrated-world .world-column-heading {
+    max-width: 490px;
+    margin: 0 auto 3px;
+  }
+}
+@media (max-width: 680px) {
+  .living-town {
+    height: auto;
+    max-height: 310px;
+    width: 100%;
+    overflow: visible;
+  }
+  .illustrated-world .world-column-heading {
+    margin: 3px 2px 10px;
+  }
+  .illustrated-world .world-column-heading > .eyebrow {
+    font-size: 10px;
+  }
+  .town-caption {
+    margin: 5px 1px 0;
+    padding-top: 10px;
+    min-height: 57px;
+  }
+  .town-caption strong {
+    font-size: 12px;
+  }
+  .town-caption p {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .town-name {
+    font-size: 16px;
+    stroke-width: 5px;
+  }
+  .world-stage[data-view="institutions"] {
+    min-height: 372px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .town-cloud,
+  .staff-travel,
+  .mail-light {
+    animation: none !important;
+  }
+  .staff-bubble,
+  .district-focus,
+  .town-sun,
+  .town-moon {
+    transition: none;
+  }
+}
+/* Coordinating messages stay inside the illustrated neighborhood. */
+.town-network {
+  pointer-events: none;
+}
+.town-link {
+  fill: none;
+  stroke: #659683;
+  stroke-width: 1.6;
+  stroke-dasharray: 4 5;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.town-network.exchanging .town-link {
+  opacity: 0.17;
+}
+.town-network.exchanging .town-link.active {
+  opacity: 0.9;
+}
+.town-link.isolated {
+  stroke: #c4887c;
+  stroke-dasharray: 3 5;
+  stroke-width: 1.3;
+}
+.town-network.exchanging .town-link.isolated {
+  opacity: 0.35;
+}
+.town-isolated-mark {
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.town-network.exchanging .town-isolated-mark {
+  opacity: 0.92;
+}
+.town-packet {
+  opacity: 0;
+  filter: drop-shadow(0 2px 2px #20473740);
+}
+.town-packet.active {
+  opacity: 1;
+}
+.town-receive {
+  fill: none;
+  stroke: #568974;
+  stroke-width: 2;
+  opacity: 0;
+}
+.town-district.is-sending .mail-light {
+  fill: #337658;
+}
+.town-district.is-receiving .scoped-workspace > ellipse {
+  fill-opacity: 0.7;
+  stroke: #3e8660;
+  stroke-width: 1.7;
+  stroke-opacity: 1;
+}
+.town-exchange {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin: 0 7px 7px;
+  min-height: 21px;
+  font-size: 11px;
+  color: #35694f;
+  line-height: 1.45;
+}
+.town-exchange-symbol {
+  font-size: 17px;
+  line-height: 1;
+  color: #4b7d65;
+  flex: none;
+}
+.town-caption {
+  min-height: 43px;
+  padding-top: 7px;
+}
+.living-town {
+  height: 320px;
+}
+.world-demo[data-phase="2"] .town-caption-badge {
+  border-color: #97bca5;
+  background: #e8f4eb;
+}
+@media (min-width: 1600px) {
+  .living-town {
+    height: 328px;
+  }
+}
+@media (min-width: 1040px) and (max-width: 1150px) {
+  .living-town {
+    height: 315px;
+  }
+  .town-exchange {
+    font-size: 10px;
+    margin-inline: 0;
+  }
+}
+@media (max-width: 1039px) {
+  .living-town {
+    height: 320px;
+  }
+  .town-exchange {
+    max-width: 490px;
+    margin: 0 auto 7px;
+  }
+}
+@media (max-width: 680px) {
+  .living-town {
+    height: auto;
+    max-height: 300px;
+  }
+  .town-exchange {
+    font-size: 10px;
+    margin-inline: 1px;
+    min-height: 28px;
+  }
+  .town-caption {
+    min-height: 52px;
+  }
+}
